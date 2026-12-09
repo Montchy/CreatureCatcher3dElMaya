@@ -1,0 +1,7 @@
+services:
+  server:
+    image: ${PLAYTEST_IMAGE:-godot-playtest:local}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "7000:7000/udp"

@@ -1,0 +1,8 @@
+.git
+.github
+.godot
+Dockerfile
+compose.yaml
+SERVER.md
+.env
+.env.*

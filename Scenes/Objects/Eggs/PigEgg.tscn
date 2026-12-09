@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://b2pfgddy4tdx8"]
+
+[ext_resource type="ArrayMesh" uid="uid://bhrdvmvtjai6o" path="res://Assets/Pig_egg.obj" id="1_wcet7"]
+[ext_resource type="Script" path="res://carryable_egg.gd" id="2_carryable"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3walo"]
+albedo_color = Color(1, 0.44705883, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wcet7"]
+albedo_color = Color(1, 0.5176471, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syqgq"]
+albedo_color = Color(1, 0.6156863, 1, 1)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_xf4jf"]
+radius = 0.55
+
+[node name="PigEgg" type="Area3D" unique_id=2049501693 groups=["eggs"]]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_carryable")
+
+[node name="PigEgg" type="MeshInstance3D" parent="." unique_id=171747064]
+position = Vector3(0, -0.535, -2.01)
+mesh = ExtResource("1_wcet7")
+surface_material_override/0 = SubResource("StandardMaterial3D_3walo")
+surface_material_override/1 = SubResource("StandardMaterial3D_wcet7")
+surface_material_override/2 = SubResource("StandardMaterial3D_syqgq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=156070552]
+shape = SubResource("SphereShape3D_xf4jf")

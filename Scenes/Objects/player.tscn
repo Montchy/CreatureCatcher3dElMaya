@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://cbnx8fh7u2e8a"]
+
+[ext_resource type="Script" uid="uid://dwysvj0r6arou" path="res://player.gd" id="1_v0iea"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_player"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4qkr3"]
+albedo_color = Color(1, 0, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_xf4jf"]
+material = SubResource("StandardMaterial3D_4qkr3")
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ig7tw"]
+radius = 0.2
+height = 0.63
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_xf4jf"]
+
+[node name="Player" type="CharacterBody3D" unique_id=2039899288]
+script = ExtResource("1_v0iea")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=648295729]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, -0.5, 0)
+mesh = SubResource("CylinderMesh_player")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="MeshInstance3D" unique_id=1297661767]
+transform = Transform3D(0.8999997, 0, 0, 0, 0.44999984, 0, 0, 0, 0.24999994, 0, 0.6666664, -0.3333333)
+mesh = SubResource("SphereMesh_xf4jf")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1126818196]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.505, 0)
+shape = SubResource("CapsuleShape3D_ig7tw")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1589501817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=906293774]
+transform = Transform3D(1, 0, 0, 0, 0.921061, 0.38941833, 0, -0.38941833, 0.921061, 0, 0, 0)
+spring_length = 4.5
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=29416943]
+
+[node name="Label3D" type="Label3D" parent="." unique_id=1248190519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+billboard = 1
+text = "Playername"
+
+[node name="CarryPoint" type="Marker3D" parent="." unique_id=1816424510]
+position = Vector3(0, 0.5, 0)
+
+[node name="PickupRange" type="Area3D" parent="." unique_id=1454687473]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PickupRange" unique_id=1499117441]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -0.3, 0)
+shape = SubResource("SphereShape3D_xf4jf")

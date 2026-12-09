@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://syl3gfpx8cnu"]
+
+[ext_resource type="Script" uid="uid://vc1kq8r6cojv" path="res://start_menu_test.gd" id="1_menu"]
+
+[node name="Control" type="Control" unique_id=528682634]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="NameText" type="LineEdit" parent="." unique_id=1266490270]
+layout_mode = 0
+offset_left = 211.0
+offset_top = 185.0
+offset_right = 356.0
+offset_bottom = 216.0
+
+[node name="SaveNameButton" type="Button" parent="." unique_id=245182787]
+layout_mode = 0
+offset_left = 365.0
+offset_top = 185.0
+offset_right = 471.0
+offset_bottom = 216.0
+text = "Nimm Name"
+
+[node name="StartGameButton" type="Button" parent="." unique_id=1683978188]
+layout_mode = 0
+offset_left = 141.0
+offset_top = 291.0
+offset_right = 237.0
+offset_bottom = 322.0
+text = "Start Game"
+
+[node name="Label" type="Label" parent="." unique_id=1619341992]
+layout_mode = 0
+offset_left = 147.0
+offset_top = 186.0
+offset_right = 198.0
+offset_bottom = 209.0
+text = "Name:"
+
+[node name="HostButton" type="Button" parent="."]
+offset_left = 141.0
+offset_top = 334.0
+offset_right = 251.0
+offset_bottom = 365.0
+text = "Lokal hosten"
+
+[node name="JoinButton" type="Button" parent="."]
+offset_left = 261.0
+offset_top = 334.0
+offset_right = 391.0
+offset_bottom = 365.0
+text = "Beitreten"
+
+[node name="ServerAddress" type="LineEdit" parent="."]
+offset_left = 141.0
+offset_top = 375.0
+offset_right = 391.0
+offset_bottom = 406.0
+placeholder_text = "Serveradresse (leer = lokal)"
+
+[node name="Status" type="Label" parent="."]
+offset_left = 141.0
+offset_top = 416.0
+
+[connection signal="pressed" from="SaveNameButton" to="." method="_on_save_name_button_pressed"]
+[connection signal="pressed" from="StartGameButton" to="." method="_on_start_game_button_pressed"]
+[connection signal="pressed" from="HostButton" to="." method="_on_host_button_pressed"]
+[connection signal="pressed" from="JoinButton" to="." method="_on_join_button_pressed"]

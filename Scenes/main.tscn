@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://cmypnewd37s03"]
+
+[ext_resource type="Script" uid="uid://da706fgripoea" path="res://multiplayer_level.gd" id="1_level"]
+[ext_resource type="PackedScene" uid="uid://b2pfgddy4tdx8" path="res://Scenes/Objects/Eggs/PigEgg.tscn" id="2_bo1nx"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7dm0k"]
+sky_top_color = Color(0.29852724, 0.4646964, 0.6202701, 1)
+sky_horizon_color = Color(0.6257724, 0.6570586, 0.73099434, 1)
+sky_curve = 0.049481466
+ground_bottom_color = Color(0.18693122, 0.14590657, 0.2860759, 1)
+ground_horizon_color = Color(0.6257724, 0.6570586, 0.73099434, 1)
+
+[sub_resource type="Sky" id="Sky_ig7tw"]
+sky_material = SubResource("ProceduralSkyMaterial_7dm0k")
+
+[sub_resource type="Environment" id="Environment_0xm2m"]
+background_mode = 2
+sky = SubResource("Sky_ig7tw")
+glow_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jjgbg"]
+transparency = 1
+albedo_color = Color(0, 0.37254903, 1, 0.5176471)
+
+[node name="Main" type="Node3D" unique_id=1701672296]
+script = ExtResource("1_level")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2020100798]
+environment = SubResource("Environment_0xm2m")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1449423603]
+transform = Transform3D(-0.84804803, 0.13536565, 0.5123384, 0, 0.9668234, -0.25544578, -0.5299193, -0.2166303, -0.8199127, 0, 0, 0)
+light_color = Color(0.9800506, 0.9598003, 0.9626716, 1)
+shadow_enabled = true
+
+[node name="CSGCombiner3D" type="CSGCombiner3D" parent="." unique_id=216732535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+use_collision = true
+
+[node name="DoorWau" type="CSGBox3D" parent="CSGCombiner3D" unique_id=229707226]
+transform = Transform3D(2.5, 0, 0, 0, 16.25, 0, 0, 0, 6.25, -18.8, 4.4, 0)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau" unique_id=1491444149]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="DoorWau2" type="CSGBox3D" parent="CSGCombiner3D" unique_id=2028561129]
+transform = Transform3D(2.5, 0, 0, 0, 16.25, 0, 0, 0, 6.25, 18.600002, 4.4, 0)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau2" unique_id=2100564501]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="DoorWau3" type="CSGBox3D" parent="CSGCombiner3D" unique_id=1887214223]
+transform = Transform3D(-1.09278474e-07, 0, 6.25, 0, 16.25, 0, -2.5, 0, -2.7319618e-07, -4.4703484e-08, 4.4, 18.599998)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau3" unique_id=1046291536]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="DoorWau4" type="CSGBox3D" parent="CSGCombiner3D" unique_id=1719622957]
+transform = Transform3D(-1.09278474e-07, 0, 6.25, 0, 16.25, 0, -2.5, 0, -2.7319618e-07, 0, 4.4, -18.7)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau4" unique_id=788115542]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D" unique_id=109711618]
+transform = Transform3D(80, 0, 0, 0, 5.016, 0, 0, 0, 83.208, 0, -8.2, 0)
+radius = 0.439
+sides = 64
+material = SubResource("StandardMaterial3D_jjgbg")
+
+[node name="PigEgg" parent="CSGCombiner3D" unique_id=2049501693 instance=ExtResource("2_bo1nx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -2.649, 13.11)
+
+[node name="ConnectionStatus" type="Label" parent="." unique_id=861805776]
+visible = false
+offset_left = 24.0
+offset_top = 24.0
+text = "Verbinde mit dem Server … (Esc zum Abbrechen)"
