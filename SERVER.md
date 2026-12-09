@@ -1,6 +1,6 @@
 # Docker-Testserver
 
-Der Server läuft ohne Spielfenster und bietet drei Gastplätze. Clients geben im Startmenü die IP oder den Hostnamen des Servers ein und klicken auf **Beitreten**. Der Spielport ist **UDP 7000**. Host und Clients sollten denselben Projektstand verwenden.
+Der Server läuft ohne Spielfenster und bietet drei Gastplätze. Clients sehen im Startmenü die voreingestellte Adresse und klicken auf **Beitreten**. Das Feld bleibt für lokale Tests editierbar. Der Spielport ist **UDP 7000**. Host und Clients sollten denselben Projektstand verwenden.
 
 ## Lokal testen
 
@@ -10,7 +10,11 @@ docker compose up -d
 docker compose logs -f server
 ```
 
-Auf demselben Rechner kann das Adressfeld leer bleiben. Mit `docker compose down` stoppst du den Container.
+Auf demselben Rechner verwende `127.0.0.1` oder leere das Adressfeld. Mit `docker compose down` stoppst du den Container.
+
+## Feste Serveradresse im Spiel
+
+Trage die öffentliche IPv4-Adresse oder den DNS-Namen des Spielservers in "project.godot" unter [network] bei playtest/server_address ein. Beispiel: playtest/server_address="playtest.example.com". Verwende nur den Hostnamen oder die IP, ohne URL-Schema und ohne Port. Der Client benutzt UDP 7000. Gib deinen Testern danach einen Client-Build mit dieser Einstellung. Mit einem DNS-Namen kannst du später die IP auf dem Server wechseln, ohne den Client neu zu exportieren.
 
 ## Automatisch einen neuen Teststand bereitstellen
 

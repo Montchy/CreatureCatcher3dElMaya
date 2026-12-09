@@ -24,10 +24,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home godot
 COPY --from=godot-download /usr/local/bin/godot /usr/local/bin/godot
+RUN install -d -o godot -g godot /app
 WORKDIR /app
 COPY --chown=godot:godot . .
 USER godot
-RUN godot --headless --path /app --editor --import
+RUN godot --headless --path /app --editor --import && test -d /app/.godot/imported
 
 EXPOSE 7000/udp
 ENTRYPOINT ["godot", "--headless", "--path", "/app"]
