@@ -5,9 +5,8 @@ const PlayerController := preload("res://player.gd")
 const CarryableEgg := preload("res://carryable_egg.gd")
 const MENU_SCENE := "res://Scenes/Menus/StartMenuTest.tscn"
 const HOST_ID := 1
-const HOST_SPAWN := Vector3(1.7, 0.9, 3.4)
-const GUEST_SPAWNS := [Vector3(3.2, 0.9, 3.4), Vector3(4.7, 0.9, 3.4)]
-const DEDICATED_SPAWNS := [HOST_SPAWN, Vector3(3.2, 0.9, 3.4), Vector3(4.7, 0.9, 3.4)]
+const GUEST_SPAWNS := [Vector3(1.5, 0, 0), Vector3(3.0, 0, 0)]
+const DEDICATED_SPAWNS := [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(3.0, 0, 0)]
 const UPDATE_INTERVAL := 0.05
 
 var players: Dictionary[int, PlayerController] = {}
@@ -15,6 +14,8 @@ var guest_spawns: Dictionary[int, Vector3] = {}
 var time_until_update := 0.0
 var online := false
 var eggs: Dictionary[NodePath, CarryableEgg] = {}
+
+@onready var spawn_origin := to_local($MultiplayerSpawner/Spawnpoint.global_position)
 
 
 static func is_dedicated_server() -> bool:
@@ -29,7 +30,7 @@ func _ready() -> void:
 	var peer := PlayerProfile.pending_peer ## holt die Netz verbindung Local
 	PlayerProfile.pending_peer = null ## Setzt das in playerprofile gespeicherte value null (gleiche verbindung kann nicht nochmal übernommen werden)
 	if peer == null: ## wenn peer null ist sind wir alleine 
-		_spawn_player(HOST_ID, PlayerProfile.player_name, HOST_SPAWN)
+		_spawn_player(HOST_ID, PlayerProfile.player_name, spawn_origin)
 		return
 
 	online = true
@@ -42,7 +43,7 @@ func _ready() -> void:
 		if is_dedicated_server():
 			print("Dedicated playtest server ready")
 		else:
-			_spawn_player(HOST_ID, PlayerProfile.player_name, HOST_SPAWN)
+			_spawn_player(HOST_ID, PlayerProfile.player_name, spawn_origin)
 	else:
 		$ConnectionStatus.show()
 		
@@ -63,7 +64,8 @@ func _register_guest(display_name: String) -> void:
 
 	var occupied_spawns := guest_spawns.values()
 	var spawn_points := DEDICATED_SPAWNS if is_dedicated_server() else GUEST_SPAWNS
-	for spawn_position: Vector3 in spawn_points:
+	for spawn_offset: Vector3 in spawn_points:
+		var spawn_position := spawn_origin + spawn_offset
 		if spawn_position in occupied_spawns:
 			continue
 		guest_spawns[peer_id] = spawn_position
@@ -76,7 +78,19 @@ func _register_guest(display_name: String) -> void:
 		for egg_id in eggs:
 			var egg := eggs[egg_id]
 			_apply_egg_state.rpc_id(peer_id, egg_id, egg.carrier_id, egg.ground_position)
+		print("[Multiplayer] Beigetreten: %s (Peer-ID %d)" % [JSON.stringify(display_name), peer_id])
+		_log_joined_server.rpc_id(peer_id, is_dedicated_server())
 		return
+
+
+@rpc("authority", "call_remote", "reliable")
+func _log_joined_server(dedicated: bool) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var server := peer.get_peer(HOST_ID)
+	var server_type := "Dedizierter Server" if dedicated else "Spiel-Host"
+	print("[Multiplayer] Beigetreten: %s (UDP %d) | %s" % [
+		server.get_remote_address(), server.get_remote_port(), server_type
+	])
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -121,6 +135,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		var egg := eggs[egg_id]
 		if egg.carrier_id == peer_id:
 			_publish_egg_state(egg_id, 0, egg.ground_position)
+	print("[Multiplayer] Verlassen: %s (Peer-ID %d)" % [JSON.stringify(players[peer_id].display_name), peer_id])
 	_remove_player(peer_id)
 	for guest_id in guest_spawns:
 		_remove_player.rpc_id(guest_id, peer_id)

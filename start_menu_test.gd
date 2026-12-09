@@ -49,6 +49,7 @@ func _on_join_button_pressed() -> void:
 	var address := PlayerProfile.server_address
 	if address.is_empty():
 		address = LOCAL_ADDRESS
+	print("[Multiplayer] Verbindungsversuch: %s (UDP %d)" % [address, PORT])
 	_open_multiplayer_level(peer, peer.create_client(address, PORT))
 
 

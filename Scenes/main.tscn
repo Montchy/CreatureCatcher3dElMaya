@@ -22,6 +22,11 @@ glow_enabled = true
 transparency = 1
 albedo_color = Color(0, 0.37254903, 1, 0.5176471)
 
+[sub_resource type="BoxMesh" id="BoxMesh_xf4jf"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fl36j"]
+albedo_color = Color(0.8004259, 0.7679599, 0, 1)
+
 [node name="Main" type="Node3D" unique_id=1701672296]
 script = ExtResource("1_level")
 
@@ -29,7 +34,7 @@ script = ExtResource("1_level")
 environment = SubResource("Environment_0xm2m")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1449423603]
-transform = Transform3D(-0.84804803, 0.13536565, 0.5123384, 0, 0.9668234, -0.25544578, -0.5299193, -0.2166303, -0.8199127, 0, 0, 0)
+transform = Transform3D(-0.848048, 0.13536562, 0.5123384, 0.52991927, 0.21663024, 0.8199127, 1.0526606e-08, 0.96682334, -0.25544575, 0, 38.7, 0)
 light_color = Color(0.9800506, 0.9598003, 0.9626716, 1)
 shadow_enabled = true
 
@@ -83,3 +88,14 @@ visible = false
 offset_left = 24.0
 offset_top = 24.0
 text = "Verbinde mit dem Server … (Esc zum Abbrechen)"
+
+[node name="MultiplayerSpawner" type="MultiplayerSpawner" parent="." unique_id=853681196]
+spawn_path = NodePath("Spawnpoint")
+
+[node name="Spawnpoint" type="Node3D" parent="MultiplayerSpawner" unique_id=44920245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1645994809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7, 0)
+mesh = SubResource("BoxMesh_xf4jf")
+surface_material_override/0 = SubResource("StandardMaterial3D_fl36j")
