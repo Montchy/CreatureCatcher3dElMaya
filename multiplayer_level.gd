@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://Scenes/Objects/player.tscn")
 const PlayerController := preload("res://player.gd")
 const CarryableEgg := preload("res://carryable_egg.gd")
+const GameSettings := preload("res://Data/Resources/GameManager.tres")
 const EggSpawnPoint := preload("res://Scenes/Objects/egg_spawn.gd")
 const StoredEggItem := preload("res://Data/Resources/Classes/InventoryLogic/InventoryItems/EggInventoryItem.gd")
 const MENU_SCENE := "res://Scenes/Menus/StartMenuTest.tscn"
@@ -99,21 +100,28 @@ func _prepare_eggs(authoritative: bool) -> void:
 			continue
 		eggs[get_path_to(egg)] = egg
 		if authoritative:
-			egg.roll_spawn_size()
+			_initialize_egg_spawn(egg)
 		else:
 			egg.hide()
 
 	if authoritative:
 		$OverworldGameHandler.sunrise.connect(_spawn_daily_eggs)
-		_spawn_daily_eggs()
+		_spawn_daily_eggs("Levelstart:")
 
 
-func _spawn_daily_eggs() -> void:
+func _spawn_daily_eggs(heading: String = "Tagbeginn:") -> void:
+	var markers: Array[EggSpawnPoint] = []
 	for node in get_tree().get_nodes_in_group("egg_spawn_points"):
 		var marker := node as EggSpawnPoint
-		if marker == null or not is_ancestor_of(marker):
-			continue
+		if marker != null and is_ancestor_of(marker):
+			markers.append(marker)
 
+	if markers.is_empty():
+		return
+
+	_clear_world_eggs()
+	var entries_by_section: Dictionary[String, PackedStringArray] = {}
+	for marker in markers:
 		var scene := marker.roll_egg_scene()
 		if scene == null:
 			push_warning("Kein Ei für Spawnpunkt %s (%s) ausgewählt." % [marker.name, marker.section_name])
@@ -128,25 +136,46 @@ func _spawn_daily_eggs() -> void:
 		if egg == null:
 			continue
 
-		_remove_eggs_at_spawn(marker_path, egg_id)
-		egg.roll_spawn_size()
-		egg.spawn_position = egg.global_position
+		_initialize_egg_spawn(egg)
 		for guest_id in guest_spawns:
 			_spawn_egg.rpc_id(guest_id, marker_path, scene.resource_path, node_name)
-			_apply_egg_state.rpc_id(guest_id, egg_id, 0, egg.ground_position, egg.size_cm)
+			_apply_egg_state.rpc_id(guest_id, egg_id, 0, egg.ground_position, egg.size_cm,
+				egg.spawn_modification_indices)
 
-		print("[Ei-Spawn] %s (%s): %s" % [marker.name, marker.section_name, scene.get_state().get_node_name(0)])
+		var entries: PackedStringArray = entries_by_section.get(marker.section_name, PackedStringArray())
+		var item := _make_egg_item(egg, egg.size_cm, egg.weight_kg, egg.breeding_duration_sec)
+		var values := item.get_tooltip()
+		if values.is_empty():
+			values = "Keine Ei-Ressource zugewiesen"
+		var icon := item.get_icon()
+		var icon_path := icon.resource_path if icon != null else "Kein Bild"
+		entries.append("%s (%s) | %s | Position: %s | Scale: %.2f | Inventarbild: %s" % [
+			marker.name, scene.get_state().get_node_name(0),
+			" | ".join(values.replace("\r", "").split("\n", false)), egg.global_position, egg.scale.x, icon_path
+		])
+		entries_by_section[marker.section_name] = entries
+
+	var output := PackedStringArray(["----------------------------", heading])
+	for section_name in entries_by_section:
+		output.append("")
+		output.append(section_name + ":")
+		output.append("\n".join(entries_by_section[section_name]))
+	output.append("----------------------------")
+	print("\n".join(output))
 
 
-func _remove_eggs_at_spawn(marker_path: NodePath, new_egg_id: NodePath) -> void:
-	for egg_id: NodePath in _spawned_egg_scenes.keys():
-		if egg_id == new_egg_id or String(egg_id).get_base_dir() != String(marker_path):
-			continue
+func _initialize_egg_spawn(egg: CarryableEgg) -> void:
+	egg.roll_spawn_size()
+	if egg.egg_base_data != null:
+		egg.spawn_modification_indices = egg.egg_base_data.roll_spawn_modification_indices(
+			GameSettings.spawn_modifications
+		)
 
-		var egg := eggs[egg_id]
-		if egg.carrier_id != 0 or egg.ground_position.distance_to(egg.spawn_position) > 0.6:
-			continue
 
+func _clear_world_eggs() -> void:
+	for egg_id: NodePath in eggs.keys():
+		if not _spawned_egg_scenes.has(egg_id):
+			stored_egg_ids.append(egg_id)
 		_store_egg(egg_id, 0, 0, 0.0, 0)
 		for guest_id in guest_spawns:
 			_store_egg.rpc_id(guest_id, egg_id, 0, 0, 0.0, 0)
@@ -207,7 +236,8 @@ func _register_guest(display_name: String) -> void:
 			if _spawned_egg_scenes.has(egg_id):
 				var marker_path := NodePath(String(egg_id).get_base_dir())
 				_spawn_egg.rpc_id(peer_id, marker_path, _spawned_egg_scenes[egg_id], String(egg_id).get_file())
-			_apply_egg_state.rpc_id(peer_id, egg_id, egg.carrier_id, egg.ground_position, egg.size_cm)
+			_apply_egg_state.rpc_id(peer_id, egg_id, egg.carrier_id, egg.ground_position, egg.size_cm,
+				egg.spawn_modification_indices)
 		for egg_id in stored_egg_ids:
 			_store_egg.rpc_id(peer_id, egg_id, 0, 0, 0.0, 0)
 		print("[Multiplayer] Beigetreten: %s (Peer-ID %d)" % [JSON.stringify(display_name), peer_id])
@@ -396,19 +426,24 @@ func _handle_egg_interaction(peer_id: int) -> void:
 
 
 func _publish_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector3) -> void:
-	var size_cm := eggs[egg_id].size_cm
-	_apply_egg_state(egg_id, carrier_id, ground_position, size_cm)
+	var egg := eggs[egg_id]
+	var size_cm := egg.size_cm
+	var spawn_indices := egg.spawn_modification_indices
+	_apply_egg_state(egg_id, carrier_id, ground_position, size_cm, spawn_indices)
 	for guest_id in guest_spawns:
-		_apply_egg_state.rpc_id(guest_id, egg_id, carrier_id, ground_position, size_cm)
+		_apply_egg_state.rpc_id(guest_id, egg_id, carrier_id, ground_position, size_cm, spawn_indices)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _apply_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector3, size_cm: int) -> void:
+func _apply_egg_state(
+	egg_id: NodePath, carrier_id: int, ground_position: Vector3, size_cm: int, spawn_indices: PackedInt32Array
+) -> void:
 	var egg := eggs.get(egg_id) as CarryableEgg
 	if egg == null:
 		return
 
 	egg.apply_spawn_size(size_cm)
+	egg.spawn_modification_indices = spawn_indices
 	egg.show()
 	egg.carrier_id = carrier_id
 	egg.ground_position = ground_position
@@ -422,6 +457,7 @@ func _apply_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector
 		if egg.get_parent() != carry_point:
 			egg.reparent(carry_point, false)
 		egg.position = Vector3.ZERO
+		egg.rotation = Vector3.ZERO
 
 
 func _deposit_eggs_in_save_zone() -> void:
@@ -451,14 +487,24 @@ func _store_egg(
 
 	var player := players.get(carrier_id) as PlayerController
 	if player != null and (multiplayer.is_server() or player.is_multiplayer_authority()):
-		var item := StoredEggItem.new()
-		item.egg = egg.egg_base_data
-		item.size_cm = size_cm
-		item.weight_kg = weight_kg
-		item.breeding_duration_sec = breeding_duration_sec
-		player.inventory.add_item(item)
+		player.inventory.add_item(_make_egg_item(egg, size_cm, weight_kg, breeding_duration_sec))
 
 	eggs.erase(egg_id)
 	_spawned_egg_scenes.erase(egg_id)
 	egg.hide()
 	egg.queue_free()
+
+
+func _make_egg_item(
+	egg: CarryableEgg, size_cm: int, weight_kg: float, breeding_duration_sec: int
+) -> StoredEggItem:
+	var item := StoredEggItem.new()
+	item.egg = egg.egg_base_data
+	item.size_cm = size_cm
+	item.weight_kg = weight_kg
+	item.breeding_duration_sec = breeding_duration_sec
+	if item.egg != null:
+		item.rolled_spawn_modifications = item.egg.get_rolled_spawn_modifications(
+			egg.spawn_modification_indices, GameSettings.spawn_modifications
+		)
+	return item

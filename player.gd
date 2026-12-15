@@ -65,9 +65,7 @@ func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		var weight := 1.0 - exp(-18.0 * delta)
 		position = position.lerp(remote_position, weight)
-		player_mesh.global_rotation.y = lerp_angle(
-			player_mesh.global_rotation.y, remote_yaw, weight
-		)
+		_turn_toward_yaw(remote_yaw, weight)
 		return
 
 	var move_input := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
@@ -87,10 +85,14 @@ func _rotate_toward_movement(direction: Vector3, delta: float) -> void:
 	if direction.is_zero_approx():
 		return;
 		
-	var mesh: MeshInstance3D = $MeshInstance3D
 	var target_yaw := atan2(-direction.x, -direction.z)
 	var weight := 1.0 - exp(-10.0 * delta)
-	mesh.global_rotation.y = lerp_angle(mesh.global_rotation.y, target_yaw, weight)
+	_turn_toward_yaw(target_yaw, weight)
+
+
+func _turn_toward_yaw(target_yaw: float, weight: float) -> void:
+	player_mesh.global_rotation.y = lerp_angle(player_mesh.global_rotation.y, target_yaw, weight)
+	carry_point.rotation.y = player_mesh.rotation.y
 	
 func get_faceing_way_rotation() -> float:
 	return player_mesh.global_rotation.y

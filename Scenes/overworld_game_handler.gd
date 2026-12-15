@@ -7,8 +7,10 @@ const CLOCK_SYNC_INTERVAL := 10.0
 const SUNRISE := 0.25
 const SUNSET := 0.75
 
-@export_range(1.0, 3600.0, 1.0, "or_greater", "suffix:s") var day_duration := 150.0
-@export_range(1.0, 3600.0, 1.0, "or_greater", "suffix:s") var night_duration := 150.0
+const GameSettings := preload("res://Data/Resources/GameManager.tres")
+
+var day_duration: float = GameSettings.day_duration
+var night_duration: float = GameSettings.night_duration
 
 var day_fraction := SUNRISE
 var is_day := true

@@ -7,6 +7,7 @@ const EggData := preload("res://Data/Resources/Classes/Eggs.gd")
 @export var size_cm := 0
 @export var weight_kg := 0.0
 @export var breeding_duration_sec := 0
+@export_storage var rolled_spawn_modifications: Array[EggData.Modification] = []
 
 
 func get_display_name() -> String:
@@ -33,12 +34,9 @@ func get_tooltip() -> String:
 	var shown_size := size_cm if has_spawn_values else egg.baseSizeInCm
 	var shown_weight := weight_kg if has_spawn_values else egg.weightBase
 	var shown_duration := breeding_duration_sec if has_spawn_values else egg.baseBreedingDurationInSec
+	var income := egg.get_income_for_size(shown_size, rolled_spawn_modifications)
 
-	var mod_names := PackedStringArray()
-	for modification in egg.modifications:
-		var mod_name = EggData.EggEnums.modifications.find_key(modification)
-		if mod_name != null:
-			mod_names.append(str(mod_name))
+
 
 	var lines := PackedStringArray([
 		get_display_name(),
@@ -48,9 +46,23 @@ func get_tooltip() -> String:
 		"Brutzeit: %s (Basis: %s)" % [
 			egg._breedingTime(shown_duration), egg._breedingTime(egg.baseBreedingDurationInSec)
 		],
-		"Modifikationen: %s" % ("Keine" if mod_names.is_empty() else ", ".join(mod_names)),
+		"Einkommen nach dem Schlüpfen: %.2f Münzen/s (Basis: %.2f)" % [income, egg.gainPerSecond],
+		"Spawn Modifications: %s" % _format_modifications(rolled_spawn_modifications),
+		"Apply Modifications: %s" % _format_modifications(egg.apply_modifications),
 	])
 	if not egg.description.strip_edges().is_empty():
 		lines.append("")
 		lines.append(egg.description.strip_edges())
 	return "\n".join(lines)
+
+
+func _format_modifications(modifications: Array[EggData.Modification]) -> String:
+	var names := PackedStringArray()
+	for modification in modifications:
+		if modification == null:
+			continue
+		var label := modification.display_name.strip_edges()
+		names.append("%s (×%.2f, %.1f%%)" % [
+			"Unbenannt" if label.is_empty() else label, modification.income_multiplier, modification.spawn_chance
+		])
+	return "Keine" if names.is_empty() else ", ".join(names)

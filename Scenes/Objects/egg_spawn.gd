@@ -1,7 +1,7 @@
 @tool
 extends Marker3D
 
-const SpawnTable := preload("res://Data/Resources/Objects/Eggs/EggSpawnTable.tres")
+const GameSettings := preload("res://Data/Resources/GameManager.tres")
 
 @export var section_name := "Farm"
 
@@ -17,11 +17,11 @@ func _ready() -> void:
 
 
 func _validate_property(property: Dictionary) -> void:
-	if property.name != "section_name":
+	if property.name != "section_name" or GameSettings.egg_spawn_table == null:
 		return
 
 	var choices := PackedStringArray()
-	for section in SpawnTable.sections:
+	for section in GameSettings.egg_spawn_table.sections:
 		if section != null and not section.section_name.is_empty() and not section.section_name in choices:
 			choices.append(section.section_name)
 	if not choices.is_empty():
@@ -30,7 +30,11 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func roll_egg_scene() -> PackedScene:
-	var section = SpawnTable.get_section(section_name)
+	var table = GameSettings.egg_spawn_table
+	if table == null:
+		push_warning("In GameManager.tres ist keine Ei-Spawn-Tabelle eingestellt.")
+		return null
+	var section = table.get_section(section_name)
 	if section == null:
 		push_warning("Ei-Spawnpunkt ohne gültiges Abteil: " + section_name)
 		return null

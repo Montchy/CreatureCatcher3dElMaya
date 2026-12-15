@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameManager" format=3 uid="uid://bth4wtnnjuril"]
+
+[ext_resource type="Script" uid="uid://boftxhuk1yol1" path="res://Data/Resources/Classes/GameManager.gd" id="1_manager"]
+[ext_resource type="Script" uid="uid://c3hgf75n6t84d" path="res://Data/Resources/Classes/Eggs.gd" id="2_egg_type"]
+[ext_resource type="Script" uid="uid://digl47crrawxi" path="res://Data/Resources/Classes/EggModification.gd" id="3_modifier"]
+[ext_resource type="Resource" uid="uid://eyufr7fordk3" path="res://Data/Resources/Objects/Eggs/EggSpawnTable.tres" id="4_spawn_table"]
+[ext_resource type="Resource" uid="uid://pmgxynbko172" path="res://Data/Resources/Objects/Eggs/Farm/PigEggRes.tres" id="5_pig_egg"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Copper.tres" id="6_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Silver.tres" id="7_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Gold.tres" id="8_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Platinum.tres" id="9_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Diamond.tres" id="10_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Mithril.tres" id="11_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Adamantite.tres" id="12_mod"]
+[ext_resource type="Resource" path="res://Data/Resources/Objects/Eggs/Modifications/Rainbow.tres" id="13_mod"]
+
+[resource]
+script = ExtResource("1_manager")
+egg_types = Array[ExtResource("2_egg_type")]([ExtResource("5_pig_egg")])
+egg_spawn_table = ExtResource("4_spawn_table")
+spawn_modifications = Array[ExtResource("3_modifier")]([ExtResource("6_mod"), ExtResource("7_mod"), ExtResource("8_mod"), ExtResource("9_mod"), ExtResource("10_mod"), ExtResource("11_mod"), ExtResource("12_mod"), ExtResource("13_mod")])

@@ -6,7 +6,6 @@ const EggData := preload("res://Data/Resources/Classes/Eggs.gd")
 @export var floor_offset := 0.535
 
 var carrier_id := 0
-var spawn_position := Vector3.ZERO
 var ground_position := Vector3.ZERO
 
 var egg_name := ""
@@ -14,6 +13,7 @@ var egg_index := 0
 var size_cm := 0
 var weight_kg := 0.0
 var breeding_duration_sec := 0
+var spawn_modification_indices := PackedInt32Array()
 
 
 func _ready() -> void:
@@ -54,7 +54,3 @@ func apply_spawn_size(new_size_cm: int) -> void:
 	var height_adjustment := floor_offset * (size_multiplier - 1.0)
 	floor_offset *= size_multiplier
 	global_position += Vector3.UP * height_adjustment
-
-	print("%s | %d cm | %.2f kg | %d s Brutzeit" % [
-		egg_name, size_cm, weight_kg, breeding_duration_sec
-	])

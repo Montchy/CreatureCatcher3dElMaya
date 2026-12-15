@@ -1,7 +1,7 @@
 extends Resource ## basically Scripable Objects in Unity
 class_name egg_base
 
-const EggEnums = preload("res://Data/Resources/Classes/Enums/modifications.gd")
+const Modification := preload("res://Data/Resources/Classes/EggModification.gd")
 
 @export_group("MainInfo")
 @export var name : String
@@ -16,7 +16,11 @@ const EggEnums = preload("res://Data/Resources/Classes/Enums/modifications.gd")
 @export var weightBase : float
 
 @export_group("Mods")
-@export var modifications : Array[EggEnums.modifications] = []
+@export var spawn_modifications: Array[Modification] = []
+@export var apply_modifications: Array[Modification] = []
+
+@export_group("MoneyGain")
+@export var gainPerSecond : float
 
 @export_group("Inventory")
 @export var inventorySprite : Texture2D
@@ -47,3 +51,45 @@ func _breedingTime(breedingDurationInSec : int) -> String:
 	var stunden := breedingDurationInSec / 3600 
 	var minuten := (breedingDurationInSec / 60) % 60
 	return "%02d:%02d:%02d" % [stunden, minuten, breedingDurationInSec % 60]
+	
+func calculate_income(base_income: float, size_cm: float, base_size_cm: float) -> float:
+	if base_size_cm <= 0.0:
+		return 0.0
+
+	return base_income * (size_cm / base_size_cm)
+
+
+func get_spawn_pool(default_pool: Array[Modification]) -> Array[Modification]:
+	return default_pool if spawn_modifications.is_empty() else spawn_modifications
+
+
+func roll_spawn_modification_indices(default_pool: Array[Modification]) -> PackedInt32Array:
+	var pool := get_spawn_pool(default_pool)
+	var result := PackedInt32Array()
+	for slot in pool.size():
+		var modification := pool[slot]
+		if modification == null:
+			continue
+		var chance := modification.spawn_chance
+		if chance >= 100.0 or (chance > 0.0 and randf() * 100.0 < chance):
+			result.append(slot)
+	return result
+
+
+func get_rolled_spawn_modifications(
+	indices: PackedInt32Array, default_pool: Array[Modification]
+) -> Array[Modification]:
+	var pool := get_spawn_pool(default_pool)
+	var result: Array[Modification] = []
+	for slot in indices:
+		if slot >= 0 and slot < pool.size() and pool[slot] != null:
+			result.append(pool[slot])
+	return result
+
+
+func get_income_for_size(size_cm: float, rolled_modifications: Array[Modification] = []) -> float:
+	var income := calculate_income(gainPerSecond, size_cm, baseSizeInCm)
+	for modification in rolled_modifications + apply_modifications:
+		if modification != null:
+			income *= modification.income_multiplier
+	return income

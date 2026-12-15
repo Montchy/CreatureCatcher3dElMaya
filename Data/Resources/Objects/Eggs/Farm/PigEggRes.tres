@@ -11,6 +11,7 @@ baseBreedingDurationInSec = 60
 baseSizeInCm = 150
 maxSizeInCm = 300
 weightBase = 2.0
+gainPerSecond = 50.0
 inventorySprite = ExtResource("1_x6fx7")
 description = "The first ever created  egg - a real masterpice..."
 metadata/_custom_type_script = "uid://c3hgf75n6t84d"
