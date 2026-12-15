@@ -1,0 +1,189 @@
+[gd_scene format=3 uid="uid://cmypnewd37s03"]
+
+[ext_resource type="Script" uid="uid://da706fgripoea" path="res://multiplayer_level.gd" id="1_j38wy"]
+[ext_resource type="Shader" uid="uid://chinyor2040ll" path="res://Scenes/styleSky.gdshader" id="2_q2ut4"]
+[ext_resource type="Script" uid="uid://dhayngagsfxxc" path="res://Scenes/day_night_sky.gd" id="3_5sewh"]
+[ext_resource type="Script" uid="uid://bm2hdlo0hd42w" path="res://Scenes/overworld_game_handler.gd" id="4_ubc7c"]
+[ext_resource type="PackedScene" uid="uid://cocbht26cupnw" path="res://Scenes/Objects/EggSpawn.tscn" id="5_pfnsl"]
+[ext_resource type="PackedScene" uid="uid://udmdtof2a3xi" path="res://Scenes/Objects/SaveField.tscn" id="6_rfogo"]
+[ext_resource type="PackedScene" uid="uid://cc5sgaluh5k2m" path="res://Scenes/Objects/ChangeScene.tscn" id="99_scene_portal"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_clouds"]
+noise_type = 3
+seed = 24
+frequency = 0.034
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_clouds"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_clouds")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jjvhh"]
+resource_local_to_scene = true
+shader = ExtResource("2_q2ut4")
+shader_parameter/day_zenith = Color(0.35, 0.67, 0.96, 1)
+shader_parameter/day_horizon = Color(0.76, 0.91, 1, 1)
+shader_parameter/dusk_zenith = Color(0.43, 0.45, 0.74, 1)
+shader_parameter/dusk_horizon = Color(1, 0.67, 0.54, 1)
+shader_parameter/night_zenith = Color(0.08, 0.13, 0.28, 1)
+shader_parameter/night_horizon = Color(0.27, 0.33, 0.53, 1)
+shader_parameter/cloud_day = Color(1, 0.98, 0.96, 1)
+shader_parameter/cloud_day_shadow = Color(0.72, 0.81, 0.94, 1)
+shader_parameter/cloud_dusk = Color(1, 0.8, 0.73, 1)
+shader_parameter/cloud_night = Color(0.33, 0.4, 0.64, 1)
+shader_parameter/cloud_noise = SubResource("NoiseTexture2D_clouds")
+shader_parameter/cloud_coverage = 0.49
+shader_parameter/cloud_softness = 0.045
+shader_parameter/cloud_scale = 0.32
+shader_parameter/cloud_wind = 0.006
+shader_parameter/sun_radius_degrees = 3.4
+shader_parameter/sun_glow_strength = 0.75
+shader_parameter/moon_radius_degrees = 2.8
+shader_parameter/sun_direction = Vector3(0.57, 0.71, -0.41)
+shader_parameter/cloud_clock = 0.0
+
+[sub_resource type="Sky" id="Sky_ig7tw"]
+resource_local_to_scene = true
+sky_material = SubResource("ShaderMaterial_jjvhh")
+process_mode = 2
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_0xm2m"]
+resource_local_to_scene = true
+background_mode = 2
+sky = SubResource("Sky_ig7tw")
+ambient_light_source = 2
+ambient_light_color = Color(0.83, 0.9, 1, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.76
+reflected_light_source = 1
+glow_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jjgbg"]
+albedo_color = Color(0, 0.37254903, 0.15294118, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xf4jf"]
+transparency = 1
+albedo_color = Color(0.09302468, 0.09302468, 0.09302468, 0.16862746)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xf4jf"]
+material = SubResource("StandardMaterial3D_xf4jf")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fl36j"]
+albedo_color = Color(0.8004259, 0.7679599, 0, 1)
+
+[node name="Main" type="Node3D" unique_id=1701672296]
+script = ExtResource("1_j38wy")
+linked_world_path = "res://Scenes/MainScenes/main_underworld.tscn"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2020100798]
+environment = SubResource("Environment_0xm2m")
+script = ExtResource("3_5sewh")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1449423603]
+transform = Transform3D(-0.84804803, 0.13536565, 0.5123384, 0, 0.9668234, -0.25544578, -0.5299193, -0.2166303, -0.8199127, 0, 0, 0)
+light_color = Color(0.9800506, 0.9598003, 0.9626716, 1)
+shadow_enabled = true
+
+[node name="OverworldGameHandler" type="Node" parent="." unique_id=1825422570]
+script = ExtResource("4_ubc7c")
+
+[node name="ClockOverlay" type="CanvasLayer" parent="OverworldGameHandler" unique_id=1311503184]
+
+[node name="DayTimer" type="Label" parent="OverworldGameHandler/ClockOverlay" unique_id=281459722]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -557.0
+offset_top = 604.0
+offset_right = -307.0
+offset_bottom = 634.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.1, 0.19, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CSGCombiner3D" type="CSGCombiner3D" parent="." unique_id=216732535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+use_collision = true
+
+[node name="DoorWau" type="CSGBox3D" parent="CSGCombiner3D" unique_id=229707226]
+transform = Transform3D(2.5, 0, 0, 0, 16.25, 0, 0, 0, 6.25, -18.8, 4.4, 0)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau" unique_id=1491444149]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="DoorWau2" type="CSGBox3D" parent="CSGCombiner3D" unique_id=2028561129]
+transform = Transform3D(2.5, 0, 0, 0, 16.25, 0, 0, 0, 6.25, 18.600002, 4.4, 0)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau2" unique_id=2100564501]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="DoorWau3" type="CSGBox3D" parent="CSGCombiner3D" unique_id=1887214223]
+transform = Transform3D(-1.09278474e-07, 0, 6.25, 0, 16.25, 0, -2.5, 0, -2.7319618e-07, -4.4703484e-08, 4.4, 18.599998)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau3" unique_id=1046291536]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="DoorWau4" type="CSGBox3D" parent="CSGCombiner3D" unique_id=1719622957]
+transform = Transform3D(-1.09278474e-07, 0, 6.25, 0, 16.25, 0, -2.5, 0, -2.7319618e-07, 0, 4.4, -18.7)
+size = Vector3(1, 1, 2)
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D/DoorWau4" unique_id=788115542]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.23076925, 0)
+operation = 2
+
+[node name="CSGCylinder3D" type="CSGCylinder3D" parent="CSGCombiner3D" unique_id=109711618]
+transform = Transform3D(80, 0, 0, 0, 5.016, 0, 0, 0, 83.208, 0, -8.2, 0)
+radius = 0.4482422
+sides = 64
+material = SubResource("StandardMaterial3D_jjgbg")
+
+[node name="ConnectionStatus" type="Label" parent="." unique_id=861805776]
+visible = false
+offset_left = 24.0
+offset_top = 24.0
+text = "Verbinde mit dem Server … (Esc zum Abbrechen)"
+
+[node name="MultiplayerSpawner" type="MultiplayerSpawner" parent="." unique_id=853681196]
+spawn_path = NodePath("Spawnpoint")
+
+[node name="Spawnpoint" type="Node3D" parent="MultiplayerSpawner" unique_id=44920245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1645994809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7, 0)
+mesh = SubResource("BoxMesh_xf4jf")
+surface_material_override/0 = SubResource("StandardMaterial3D_fl36j")
+
+[node name="SaveZone" parent="." unique_id=1674472505 instance=ExtResource("6_rfogo")]
+
+[node name="ChangeSceneToUnderworld" parent="." unique_id=738553523 instance=ExtResource("99_scene_portal")]
+transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 12, -0.3, -11.800001)
+target_scene_path = "uid://dk57e0mwecy1b"
+
+[node name="Spawns" type="Node3D" parent="." unique_id=228505090]
+
+[node name="Test" type="Node3D" parent="Spawns" unique_id=1829224529]
+
+[node name="FarmEggSpawn3" parent="Spawns/Test" unique_id=1509241527 instance=ExtResource("5_pfnsl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.699995, -1.4959995, 6.6399975)
+
+[node name="FarmEggSpawn2" parent="Spawns/Test" unique_id=1990828862 instance=ExtResource("5_pfnsl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, -1.6979997, 6.3199987)
+
+[node name="FarmEggSpawn1" parent="Spawns/Test" unique_id=2049501693 instance=ExtResource("5_pfnsl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.6489998, 13.11)
+
+[node name="FarmEggSpawn4" parent="Spawns/Test" unique_id=2137331390 instance=ExtResource("5_pfnsl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.699997, -1.6959995, 6.6399975)

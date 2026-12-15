@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://b2pfgddy4tdx8"]
 
 [ext_resource type="ArrayMesh" uid="uid://bhrdvmvtjai6o" path="res://Assets/Pig_egg.obj" id="1_wcet7"]
-[ext_resource type="Script" path="res://carryable_egg.gd" id="2_carryable"]
+[ext_resource type="Script" uid="uid://bufesat5102w0" path="res://carryable_egg.gd" id="2_carryable"]
+[ext_resource type="Resource" uid="uid://pmgxynbko172" path="res://Data/Resources/Objects/Eggs/Farm/PigEggRes.tres" id="3_egg_data"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3walo"]
 albedo_color = Color(1, 0.44705883, 1, 1)
@@ -20,9 +21,11 @@ collision_layer = 2
 collision_mask = 0
 monitoring = false
 script = ExtResource("2_carryable")
+egg_base_data = ExtResource("3_egg_data")
+floor_offset = 0.0
 
 [node name="PigEgg" type="MeshInstance3D" parent="." unique_id=171747064]
-position = Vector3(0, -0.535, -2.01)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.01)
 mesh = ExtResource("1_wcet7")
 surface_material_override/0 = SubResource("StandardMaterial3D_3walo")
 surface_material_override/1 = SubResource("StandardMaterial3D_wcet7")

@@ -1,6 +1,6 @@
 extends Control
 
-const LEVEL_SCENE := "res://Scenes/main.tscn"
+const LEVEL_SCENE := "res://Scenes/MainScenes/main_overworld.tscn"
 const MultiplayerLevel := preload("res://multiplayer_level.gd")
 const LOCAL_ADDRESS := "127.0.0.1"
 const PORT := 7000

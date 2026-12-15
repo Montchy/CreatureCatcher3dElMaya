@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EggSpawnTable" format=3 uid="uid://eyufr7fordk3"]
+
+[ext_resource type="Script" uid="uid://bl04krn7r7nw0" path="res://Data/Resources/Classes/EggSpawning/EggSpawnTable.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://vo4vgkqvjv2d" path="res://Data/Resources/Classes/EggSpawning/EggSpawnSection.gd" id="2_section"]
+[ext_resource type="Script" uid="uid://782eurshge60" path="res://Data/Resources/Classes/EggSpawning/EggSpawnEntry.gd" id="3_entry"]
+[ext_resource type="PackedScene" uid="uid://b2pfgddy4tdx8" path="res://Scenes/Objects/Eggs/PigEgg.tscn" id="4_pig"]
+
+[sub_resource type="Resource" id="Resource_pig_entry"]
+script = ExtResource("3_entry")
+egg_scene = ExtResource("4_pig")
+
+[sub_resource type="Resource" id="Resource_farm_section"]
+script = ExtResource("2_section")
+section_name = "Farm"
+entries = Array[ExtResource("3_entry")]([SubResource("Resource_pig_entry")])
+
+[resource]
+script = ExtResource("1_table")
+sections = Array[ExtResource("2_section")]([SubResource("Resource_farm_section")])

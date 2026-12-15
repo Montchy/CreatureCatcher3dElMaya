@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="egg_base" format=3 uid="uid://pmgxynbko172"]
+
+[ext_resource type="Texture2D" uid="uid://dn7jw45ukaw5w" path="res://Data/Resources/Objects/Eggs/Farm/PigEgg.png" id="1_x6fx7"]
+[ext_resource type="Script" uid="uid://c3hgf75n6t84d" path="res://Data/Resources/Classes/Eggs.gd" id="2_l1ege"]
+
+[resource]
+script = ExtResource("2_l1ege")
+name = "Pig Egg"
+index = 1
+baseBreedingDurationInSec = 60
+baseSizeInCm = 150
+maxSizeInCm = 300
+weightBase = 2.0
+inventorySprite = ExtResource("1_x6fx7")
+description = "The first ever created  egg - a real masterpice..."
+metadata/_custom_type_script = "uid://c3hgf75n6t84d"

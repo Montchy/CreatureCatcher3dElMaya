@@ -1,0 +1,37 @@
+@tool
+extends Marker3D
+
+const SpawnTable := preload("res://Data/Resources/Objects/Eggs/EggSpawnTable.tres")
+
+@export var section_name := "Farm"
+
+
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group("egg_spawn_points")
+
+
+func _ready() -> void:
+	if not Engine.is_editor_hint():
+		$Placeholder.hide()
+
+
+func _validate_property(property: Dictionary) -> void:
+	if property.name != "section_name":
+		return
+
+	var choices := PackedStringArray()
+	for section in SpawnTable.sections:
+		if section != null and not section.section_name.is_empty() and not section.section_name in choices:
+			choices.append(section.section_name)
+	if not choices.is_empty():
+		property.hint = PROPERTY_HINT_ENUM
+		property.hint_string = ",".join(choices)
+
+
+func roll_egg_scene() -> PackedScene:
+	var section = SpawnTable.get_section(section_name)
+	if section == null:
+		push_warning("Ei-Spawnpunkt ohne gültiges Abteil: " + section_name)
+		return null
+	return section.roll_egg_scene()

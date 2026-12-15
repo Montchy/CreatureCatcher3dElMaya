@@ -9,17 +9,24 @@ signal egg_interaction_requested
 var display_name := ""
 var remote_position := Vector3.ZERO
 var remote_yaw := 0.0
+var world_path := ""
+var world_revision := 0
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var player_mesh: MeshInstance3D = $MeshInstance3D
 @onready var carry_point: Marker3D = $CarryPoint
 @onready var pickup_range: Area3D = $PickupRange
+@onready var inventory: Inventory = $Inventory
 
 
 func _ready() -> void:
 	remote_position = position
 	var is_local := is_multiplayer_authority()
+	inventory.set_active(is_local)
+	if is_local and PlayerProfile.pending_inventory != null:
+		inventory.restore_items(PlayerProfile.pending_inventory)
+		PlayerProfile.pending_inventory = null
 	set_process_unhandled_input(is_local)
 	spring_arm.set_physics_process(is_local)
 	if not display_name.is_empty():

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cbnx8fh7u2e8a"]
 
 [ext_resource type="Script" uid="uid://dwysvj0r6arou" path="res://player.gd" id="1_v0iea"]
+[ext_resource type="PackedScene" path="res://Scenes/Menus/Inventory.tscn" id="2_inventory"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_player"]
 
@@ -46,7 +47,7 @@ billboard = 1
 text = "Playername"
 
 [node name="CarryPoint" type="Marker3D" parent="." unique_id=1816424510]
-position = Vector3(0, 0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19999999, 0)
 
 [node name="PickupRange" type="Area3D" parent="." unique_id=1454687473]
 collision_layer = 0
@@ -55,3 +56,5 @@ collision_mask = 2
 [node name="CollisionShape3D" type="CollisionShape3D" parent="PickupRange" unique_id=1499117441]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -0.3, 0)
 shape = SubResource("SphereShape3D_xf4jf")
+
+[node name="Inventory" parent="." unique_id=1417151845 instance=ExtResource("2_inventory")]

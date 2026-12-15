@@ -42,28 +42,32 @@ offset_right = 198.0
 offset_bottom = 209.0
 text = "Name:"
 
-[node name="HostButton" type="Button" parent="."]
+[node name="HostButton" type="Button" parent="." unique_id=474568664]
+layout_mode = 0
 offset_left = 141.0
 offset_top = 334.0
 offset_right = 251.0
 offset_bottom = 365.0
 text = "Lokal hosten"
 
-[node name="JoinButton" type="Button" parent="."]
+[node name="JoinButton" type="Button" parent="." unique_id=1807336293]
+layout_mode = 0
 offset_left = 261.0
 offset_top = 334.0
 offset_right = 391.0
 offset_bottom = 365.0
 text = "Beitreten"
 
-[node name="ServerAddress" type="LineEdit" parent="."]
+[node name="ServerAddress" type="LineEdit" parent="." unique_id=607044947]
+layout_mode = 0
 offset_left = 141.0
 offset_top = 375.0
 offset_right = 391.0
 offset_bottom = 406.0
 placeholder_text = "Serveradresse (leer = lokal)"
 
-[node name="Status" type="Label" parent="."]
+[node name="Status" type="Label" parent="." unique_id=1747559556]
+layout_mode = 0
 offset_left = 141.0
 offset_top = 416.0
 

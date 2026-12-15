@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://udmdtof2a3xi"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xf4jf"]
+transparency = 1
+albedo_color = Color(0.09302468, 0.09302468, 0.09302468, 0.16862746)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xf4jf"]
+material = SubResource("StandardMaterial3D_xf4jf")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fl36j"]
+transparency = 1
+albedo_color = Color(0.8, 0.76862746, 0, 0.27058825)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_save_zone"]
+size = Vector3(5, 5, 5)
+
+[node name="SaveZone" type="Area3D" unique_id=1674472505]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_save_zone")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="."]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0)
+mesh = SubResource("BoxMesh_xf4jf")
+surface_material_override/0 = SubResource("StandardMaterial3D_fl36j")

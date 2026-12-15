@@ -3,17 +3,32 @@ extends Node3D
 const PLAYER_SCENE := preload("res://Scenes/Objects/player.tscn")
 const PlayerController := preload("res://player.gd")
 const CarryableEgg := preload("res://carryable_egg.gd")
+const EggSpawnPoint := preload("res://Scenes/Objects/egg_spawn.gd")
+const StoredEggItem := preload("res://Data/Resources/Classes/InventoryLogic/InventoryItems/EggInventoryItem.gd")
 const MENU_SCENE := "res://Scenes/Menus/StartMenuTest.tscn"
 const HOST_ID := 1
 const GUEST_SPAWNS := [Vector3(1.5, 0, 0), Vector3(3.0, 0, 0)]
 const DEDICATED_SPAWNS := [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(3.0, 0, 0)]
 const UPDATE_INTERVAL := 0.05
+const SECOND_WORLD_OFFSET := Vector3(10000.0, 0.0, 0.0)
+const ScenePortal := preload("res://Scenes/Objects/change_scene.gd")
+
+@export_file("*.tscn") var linked_world_path := ""
 
 var players: Dictionary[int, PlayerController] = {}
 var guest_spawns: Dictionary[int, Vector3] = {}
 var time_until_update := 0.0
 var online := false
 var eggs: Dictionary[NodePath, CarryableEgg] = {}
+var _spawned_egg_scenes: Dictionary[NodePath, String] = {}
+
+var _next_egg_number := 0
+var stored_egg_ids: Array[NodePath] = []
+var _world_spawns: Dictionary[String, Vector3] = {}
+var _portals: Array[ScenePortal] = []
+var _portal_locked: Dictionary[int, bool] = {}
+
+@onready var save_zone := get_node_or_null("SaveZone") as Area3D
 
 @onready var spawn_origin := to_local($MultiplayerSpawner/Spawnpoint.global_position)
 
@@ -24,21 +39,21 @@ static func is_dedicated_server() -> bool:
 
 ##Sobald Level "bereit / geladen ist" wird _ready aufgerufen
 func _ready() -> void:
-	for node in get_tree().get_nodes_in_group("eggs"):
-		if node is CarryableEgg and is_ancestor_of(node):
-			eggs[get_path_to(node)] = node
 	var peer := PlayerProfile.pending_peer ## holt die Netz verbindung Local
 	PlayerProfile.pending_peer = null ## Setzt das in playerprofile gespeicherte value null (gleiche verbindung kann nicht nochmal übernommen werden)
 	if peer == null: ## wenn peer null ist sind wir alleine 
+		_prepare_eggs(true)
 		_spawn_player(HOST_ID, PlayerProfile.player_name, spawn_origin)
 		return
 
 	online = true
+	_prepare_linked_world()
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_return_to_menu.bind("Verbindung fehlgeschlagen.")) ## Bind gibt die passende fehlermeldung mit
 	multiplayer.server_disconnected.connect(_return_to_menu.bind("Der Host hat die Verbindung beendet."))
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.multiplayer_peer = peer
+	_prepare_eggs(multiplayer.is_server())
 	if multiplayer.is_server():
 		if is_dedicated_server():
 			print("Dedicated playtest server ready")
@@ -47,6 +62,117 @@ func _ready() -> void:
 	else:
 		$ConnectionStatus.show()
 		
+
+
+func _prepare_linked_world() -> void:
+	_world_spawns[scene_file_path] = spawn_origin
+	if linked_world_path.is_empty():
+		return
+
+	var scene := load(linked_world_path) as PackedScene
+	if scene == null:
+		push_error("Verlinkte Multiplayer-Welt konnte nicht geladen werden: " + linked_world_path)
+		return
+
+	var world := scene.instantiate() as Node3D
+	world.set_script(null)
+	for node_name in ["WorldEnvironment", "DirectionalLight3D", "OverworldGameHandler", "ConnectionStatus"]:
+		var node := world.get_node_or_null(node_name)
+		if node != null:
+			node.free()
+
+	world.position = SECOND_WORLD_OFFSET
+	add_child(world)
+	var spawn: Node3D = world.get_node("MultiplayerSpawner/Spawnpoint")
+	# The spawn marker sits below a non-spatial MultiplayerSpawner.
+	_world_spawns[world.scene_file_path] = world.transform * spawn.position
+	for node in get_tree().get_nodes_in_group("scene_portals"):
+		var portal := node as ScenePortal
+		if portal != null and is_ancestor_of(portal):
+			_portals.append(portal)
+
+
+func _prepare_eggs(authoritative: bool) -> void:
+	for node in get_tree().get_nodes_in_group("eggs"):
+		var egg := node as CarryableEgg
+		if egg == null or not is_ancestor_of(egg):
+			continue
+		eggs[get_path_to(egg)] = egg
+		if authoritative:
+			egg.roll_spawn_size()
+		else:
+			egg.hide()
+
+	if authoritative:
+		$OverworldGameHandler.sunrise.connect(_spawn_daily_eggs)
+		_spawn_daily_eggs()
+
+
+func _spawn_daily_eggs() -> void:
+	for node in get_tree().get_nodes_in_group("egg_spawn_points"):
+		var marker := node as EggSpawnPoint
+		if marker == null or not is_ancestor_of(marker):
+			continue
+
+		var scene := marker.roll_egg_scene()
+		if scene == null:
+			push_warning("Kein Ei für Spawnpunkt %s (%s) ausgewählt." % [marker.name, marker.section_name])
+			continue
+
+		var marker_path := get_path_to(marker)
+		_next_egg_number += 1
+		var node_name := "SpawnedEgg_%d" % _next_egg_number
+		var egg_id := NodePath("%s/%s" % [marker_path, node_name])
+		_spawn_egg(marker_path, scene.resource_path, node_name)
+		var egg := eggs.get(egg_id) as CarryableEgg
+		if egg == null:
+			continue
+
+		_remove_eggs_at_spawn(marker_path, egg_id)
+		egg.roll_spawn_size()
+		egg.spawn_position = egg.global_position
+		for guest_id in guest_spawns:
+			_spawn_egg.rpc_id(guest_id, marker_path, scene.resource_path, node_name)
+			_apply_egg_state.rpc_id(guest_id, egg_id, 0, egg.ground_position, egg.size_cm)
+
+		print("[Ei-Spawn] %s (%s): %s" % [marker.name, marker.section_name, scene.get_state().get_node_name(0)])
+
+
+func _remove_eggs_at_spawn(marker_path: NodePath, new_egg_id: NodePath) -> void:
+	for egg_id: NodePath in _spawned_egg_scenes.keys():
+		if egg_id == new_egg_id or String(egg_id).get_base_dir() != String(marker_path):
+			continue
+
+		var egg := eggs[egg_id]
+		if egg.carrier_id != 0 or egg.ground_position.distance_to(egg.spawn_position) > 0.6:
+			continue
+
+		_store_egg(egg_id, 0, 0, 0.0, 0)
+		for guest_id in guest_spawns:
+			_store_egg.rpc_id(guest_id, egg_id, 0, 0, 0.0, 0)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _spawn_egg(marker_path: NodePath, scene_path: String, node_name: String) -> void:
+	var marker := get_node_or_null(marker_path) as EggSpawnPoint
+	var scene := load(scene_path) as PackedScene
+	if marker == null or scene == null:
+		return
+
+	var instance := scene.instantiate()
+	var egg := instance as CarryableEgg
+	if egg == null:
+		instance.free()
+		push_warning("Ei-Spawn benötigt eine Szene mit carryable_egg.gd: " + scene_path)
+		return
+
+	egg.name = node_name
+	marker.add_child(egg)
+	var egg_id := get_path_to(egg)
+	eggs[egg_id] = egg
+	_spawned_egg_scenes[egg_id] = scene_path
+	if online and not multiplayer.is_server():
+		egg.hide()
 
 
 func _on_connected() -> void:
@@ -71,14 +197,21 @@ func _register_guest(display_name: String) -> void:
 		guest_spawns[peer_id] = spawn_position
 		for existing_id in players:
 			var existing_player := players[existing_id]
-			_spawn_player.rpc_id(peer_id, existing_id, existing_player.display_name, existing_player.position)
+			_spawn_player.rpc_id(peer_id, existing_id, existing_player.display_name,
+				existing_player.position, existing_player.world_path, existing_player.world_revision)
 		_spawn_player(peer_id, display_name, spawn_position)
 		for guest_id in guest_spawns:
-			_spawn_player.rpc_id(guest_id, peer_id, display_name, spawn_position)
+			_spawn_player.rpc_id(guest_id, peer_id, display_name, spawn_position, scene_file_path, 0)
 		for egg_id in eggs:
 			var egg := eggs[egg_id]
-			_apply_egg_state.rpc_id(peer_id, egg_id, egg.carrier_id, egg.ground_position)
+			if _spawned_egg_scenes.has(egg_id):
+				var marker_path := NodePath(String(egg_id).get_base_dir())
+				_spawn_egg.rpc_id(peer_id, marker_path, _spawned_egg_scenes[egg_id], String(egg_id).get_file())
+			_apply_egg_state.rpc_id(peer_id, egg_id, egg.carrier_id, egg.ground_position, egg.size_cm)
+		for egg_id in stored_egg_ids:
+			_store_egg.rpc_id(peer_id, egg_id, 0, 0, 0.0, 0)
 		print("[Multiplayer] Beigetreten: %s (Peer-ID %d)" % [JSON.stringify(display_name), peer_id])
+		$OverworldGameHandler.send_clock_to(peer_id)
 		_log_joined_server.rpc_id(peer_id, is_dedicated_server())
 		return
 
@@ -94,38 +227,95 @@ func _log_joined_server(dedicated: bool) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _spawn_player(peer_id: int, display_name: String, spawn_position: Vector3) -> void:
+func _spawn_player(
+	peer_id: int, display_name: String, spawn_position: Vector3, world_path: String = "", world_revision: int = 0
+) -> void:
 	var player := PLAYER_SCENE.instantiate() as PlayerController
 	player.name = "Player_%s" % peer_id
 	player.position = spawn_position
 	player.display_name = display_name
+	player.world_path = scene_file_path if world_path.is_empty() else world_path
+	player.world_revision = world_revision
 	player.set_multiplayer_authority(peer_id)
 	players[peer_id] = player
 	add_child(player)
 	if player.is_multiplayer_authority():
 		player.egg_interaction_requested.connect(_on_egg_interaction_requested)
 		$ConnectionStatus.hide()
+	_refresh_player_visibility()
 	_print_active_players()
 
 
 func _physics_process(delta: float) -> void:
+	if save_zone != null and (not online or multiplayer.is_server()):
+		_deposit_eggs_in_save_zone()
 	if not online:
 		return
+	if multiplayer.is_server():
+		_check_player_portals()
 	time_until_update -= delta
 	if time_until_update > 0.0:
 		return
 	time_until_update = UPDATE_INTERVAL
 	var player := players.get(multiplayer.get_unique_id()) as PlayerController
 	if player != null and not multiplayer.get_peers().is_empty():
-		_update_position.rpc(player.position, player.get_faceing_way_rotation())
+		_update_position.rpc(player.position, player.get_faceing_way_rotation(), player.world_revision)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _update_position(new_position: Vector3, new_yaw: float) -> void:
+func _update_position(new_position: Vector3, new_yaw: float, world_revision: int) -> void:
 	var player := players.get(multiplayer.get_remote_sender_id()) as PlayerController
-	if player != null and new_position.is_finite() and is_finite(new_yaw):
+	if player != null and player.world_revision == world_revision and new_position.is_finite() and is_finite(new_yaw):
 		player.remote_position = new_position
 		player.remote_yaw = new_yaw
+
+
+func _check_player_portals() -> void:
+	for peer_id in players:
+		var player := players[peer_id]
+		var portal_in_range: ScenePortal
+		for portal in _portals:
+			if portal.contains_position(player.global_position - Vector3.UP * 0.5):
+				portal_in_range = portal
+				break
+
+		if portal_in_range == null:
+			_portal_locked.erase(peer_id)
+			continue
+		if _portal_locked.has(peer_id):
+			continue
+
+		var target := portal_in_range.target_scene_path
+		if target.begins_with("uid://"):
+			target = ResourceUID.get_id_path(ResourceUID.text_to_id(target))
+		if target == player.world_path or not _world_spawns.has(target):
+			continue
+		_portal_locked[peer_id] = true
+		var spawn_position := _world_spawns[target]
+		var revision := player.world_revision + 1
+		_switch_player_world(peer_id, target, spawn_position, revision)
+		for guest_id in guest_spawns:
+			_switch_player_world.rpc_id(guest_id, peer_id, target, spawn_position, revision)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _switch_player_world(peer_id: int, world_path: String, spawn_position: Vector3, revision: int) -> void:
+	var player := players[peer_id]
+	player.world_path = world_path
+	player.world_revision = revision
+	player.position = spawn_position
+	player.remote_position = spawn_position
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	_refresh_player_visibility()
+
+
+func _refresh_player_visibility() -> void:
+	var local_player := players.get(multiplayer.get_unique_id()) as PlayerController
+	if local_player == null:
+		return
+	for player in players.values():
+		player.visible = player.world_path == local_player.world_path
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
@@ -145,6 +335,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 func _remove_player(peer_id: int) -> void:
 	players[peer_id].queue_free()
 	players.erase(peer_id)
+	_portal_locked.erase(peer_id)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -205,14 +396,20 @@ func _handle_egg_interaction(peer_id: int) -> void:
 
 
 func _publish_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector3) -> void:
-	_apply_egg_state(egg_id, carrier_id, ground_position)
+	var size_cm := eggs[egg_id].size_cm
+	_apply_egg_state(egg_id, carrier_id, ground_position, size_cm)
 	for guest_id in guest_spawns:
-		_apply_egg_state.rpc_id(guest_id, egg_id, carrier_id, ground_position)
+		_apply_egg_state.rpc_id(guest_id, egg_id, carrier_id, ground_position, size_cm)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _apply_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector3) -> void:
-	var egg := eggs[egg_id]
+func _apply_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector3, size_cm: int) -> void:
+	var egg := eggs.get(egg_id) as CarryableEgg
+	if egg == null:
+		return
+
+	egg.apply_spawn_size(size_cm)
+	egg.show()
 	egg.carrier_id = carrier_id
 	egg.ground_position = ground_position
 
@@ -225,3 +422,43 @@ func _apply_egg_state(egg_id: NodePath, carrier_id: int, ground_position: Vector
 		if egg.get_parent() != carry_point:
 			egg.reparent(carry_point, false)
 		egg.position = Vector3.ZERO
+
+
+func _deposit_eggs_in_save_zone() -> void:
+	for egg_id: NodePath in eggs.keys():
+		var egg := eggs[egg_id]
+		if egg.carrier_id == 0 or not save_zone.overlaps_area(egg):
+			continue
+
+		var carrier_id := egg.carrier_id
+		var size_cm := egg.size_cm
+		var weight_kg := egg.weight_kg
+		var breeding_duration_sec := egg.breeding_duration_sec
+		if not _spawned_egg_scenes.has(egg_id):
+			stored_egg_ids.append(egg_id)
+		_store_egg(egg_id, carrier_id, size_cm, weight_kg, breeding_duration_sec)
+		for guest_id in guest_spawns:
+			_store_egg.rpc_id(guest_id, egg_id, carrier_id, size_cm, weight_kg, breeding_duration_sec)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _store_egg(
+	egg_id: NodePath, carrier_id: int, size_cm: int, weight_kg: float, breeding_duration_sec: int
+) -> void:
+	var egg := eggs.get(egg_id) as CarryableEgg
+	if egg == null:
+		return
+
+	var player := players.get(carrier_id) as PlayerController
+	if player != null and (multiplayer.is_server() or player.is_multiplayer_authority()):
+		var item := StoredEggItem.new()
+		item.egg = egg.egg_base_data
+		item.size_cm = size_cm
+		item.weight_kg = weight_kg
+		item.breeding_duration_sec = breeding_duration_sec
+		player.inventory.add_item(item)
+
+	eggs.erase(egg_id)
+	_spawned_egg_scenes.erase(egg_id)
+	egg.hide()
+	egg.queue_free()

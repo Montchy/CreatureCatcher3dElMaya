@@ -1,11 +1,21 @@
-extends Node
+extends Resource
+class_name InventoryItem
+
+@export var display_name := ""
+@export var icon: Texture2D
 
 
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
+func get_display_name() -> String:
+	return display_name if not display_name.is_empty() else get_item_type()
 
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
+func get_icon() -> Texture2D:
+	return icon
+
+
+func get_item_type() -> String:
+	return "Item"
+
+
+func get_tooltip() -> String:
+	return ""

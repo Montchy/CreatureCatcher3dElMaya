@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Data/Resources/Classes/InventoryLogic/Inventory.gd" id="1_inventory"]
+
+[node name="Inventory" type="CanvasLayer"]
+script = ExtResource("1_inventory")
+
+[node name="ToggleButton" type="Button" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -158.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 54.0
+text = "Inventar (I)"
+focus_mode = 0
+
+[node name="InventoryPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -288.0
+offset_top = 64.0
+offset_right = -16.0
+offset_bottom = 320.0
+
+[node name="Margin" type="MarginContainer" parent="InventoryPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Content" type="VBoxContainer" parent="InventoryPanel/Margin"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="InventoryPanel/Margin/Content"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="InventoryPanel/Margin/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Inventar"
+
+[node name="CloseButton" type="Button" parent="InventoryPanel/Margin/Content/Header"]
+layout_mode = 2
+text = "Schließen"
+focus_mode = 0
+
+[node name="EmptyLabel" type="Label" parent="InventoryPanel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Keine Gegenstände"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Items" type="ItemList" parent="InventoryPanel/Margin/Content"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+fixed_icon_size = Vector2i(32, 32)
