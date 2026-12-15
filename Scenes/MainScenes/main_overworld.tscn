@@ -4,7 +4,7 @@
 [ext_resource type="Shader" uid="uid://chinyor2040ll" path="res://Scenes/styleSky.gdshader" id="2_q2ut4"]
 [ext_resource type="Script" uid="uid://dhayngagsfxxc" path="res://Scenes/day_night_sky.gd" id="3_5sewh"]
 [ext_resource type="Script" uid="uid://bm2hdlo0hd42w" path="res://Scenes/overworld_game_handler.gd" id="4_ubc7c"]
-[ext_resource type="PackedScene" uid="uid://cocbht26cupnw" path="res://Scenes/Objects/EggSpawn.tscn" id="5_pfnsl"]
+[ext_resource type="PackedScene" uid="uid://cocbht26cupnw" path="res://Scenes/Objects/Eggs/Logic/EggSpawn.tscn" id="5_pfnsl"]
 [ext_resource type="PackedScene" uid="uid://udmdtof2a3xi" path="res://Scenes/Objects/SaveField.tscn" id="6_rfogo"]
 [ext_resource type="PackedScene" uid="uid://cc5sgaluh5k2m" path="res://Scenes/Objects/ChangeScene.tscn" id="99_scene_portal"]
 

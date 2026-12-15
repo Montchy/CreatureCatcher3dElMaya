@@ -13,6 +13,7 @@ const DEDICATED_SPAWNS := [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(3.0, 0, 0)]
 const UPDATE_INTERVAL := 0.05
 const SECOND_WORLD_OFFSET := Vector3(10000.0, 0.0, 0.0)
 const ScenePortal := preload("res://Scenes/Objects/change_scene.gd")
+const PlotPlacer := preload("res://Scenes/Objects/Housing/Plot/plot_placer.gd")
 
 @export_file("*.tscn") var linked_world_path := ""
 
@@ -24,10 +25,12 @@ var eggs: Dictionary[NodePath, CarryableEgg] = {}
 var _spawned_egg_scenes: Dictionary[NodePath, String] = {}
 
 var _next_egg_number := 0
+var _last_egg_spawn_log := ""
 var stored_egg_ids: Array[NodePath] = []
 var _world_spawns: Dictionary[String, Vector3] = {}
 var _portals: Array[ScenePortal] = []
 var _portal_locked: Dictionary[int, bool] = {}
+var _player_plots: Dictionary[int, PlotPlacer] = {}
 
 @onready var save_zone := get_node_or_null("SaveZone") as Area3D
 
@@ -45,6 +48,12 @@ func _ready() -> void:
 	if peer == null: ## wenn peer null ist sind wir alleine 
 		_prepare_eggs(true)
 		_spawn_player(HOST_ID, PlayerProfile.player_name, spawn_origin)
+		if not PlayerProfile.offline_plot_path.is_empty():
+			_place_player_plot(HOST_ID, PlayerProfile.offline_plot_path)
+			for saved in PlayerProfile.offline_breeding_eggs:
+				var egg := _spawn_breeding_egg(HOST_ID, saved["scene_path"], saved["position"], saved["size_cm"], -1)
+				if egg != null:
+					egg.set_meta("inventory_item", saved["item"])
 		return
 
 	online = true
@@ -144,14 +153,12 @@ func _spawn_daily_eggs(heading: String = "Tagbeginn:") -> void:
 
 		var entries: PackedStringArray = entries_by_section.get(marker.section_name, PackedStringArray())
 		var item := _make_egg_item(egg, egg.size_cm, egg.weight_kg, egg.breeding_duration_sec)
-		var values := item.get_tooltip()
-		if values.is_empty():
-			values = "Keine Ei-Ressource zugewiesen"
-		var icon := item.get_icon()
-		var icon_path := icon.resource_path if icon != null else "Kein Bild"
-		entries.append("%s (%s) | %s | Position: %s | Scale: %.2f | Inventarbild: %s" % [
-			marker.name, scene.get_state().get_node_name(0),
-			" | ".join(values.replace("\r", "").split("\n", false)), egg.global_position, egg.scale.x, icon_path
+		var egg_name := item.get_display_name().replace("\r", "").replace("\n", " ")
+		var income := 0.0
+		if item.egg != null:
+			income = item.egg.get_income_for_size(egg.size_cm, item.rolled_spawn_modifications)
+		entries.append("%s | Einkommen: %.2f Münzen/s | Größe: %d cm | Gewicht: %.2f kg" % [
+			egg_name, income, egg.size_cm, egg.weight_kg
 		])
 		entries_by_section[marker.section_name] = entries
 
@@ -161,7 +168,15 @@ func _spawn_daily_eggs(heading: String = "Tagbeginn:") -> void:
 		output.append(section_name + ":")
 		output.append("\n".join(entries_by_section[section_name]))
 	output.append("----------------------------")
-	print("\n".join(output))
+	_last_egg_spawn_log = "\n".join(output)
+	_print_egg_spawn_log(_last_egg_spawn_log)
+	for guest_id in guest_spawns:
+		_print_egg_spawn_log.rpc_id(guest_id, _last_egg_spawn_log)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _print_egg_spawn_log(message: String) -> void:
+	print(message)
 
 
 func _initialize_egg_spawn(egg: CarryableEgg) -> void:
@@ -241,6 +256,16 @@ func _register_guest(display_name: String) -> void:
 		for egg_id in stored_egg_ids:
 			_store_egg.rpc_id(peer_id, egg_id, 0, 0, 0.0, 0)
 		print("[Multiplayer] Beigetreten: %s (Peer-ID %d)" % [JSON.stringify(display_name), peer_id])
+		if not _last_egg_spawn_log.is_empty():
+			_print_egg_spawn_log.rpc_id(peer_id, _last_egg_spawn_log)
+		for owner_id in _player_plots:
+			var placer := _player_plots[owner_id]
+			_place_player_plot.rpc_id(peer_id, owner_id, get_path_to(placer))
+			for child in placer.placed_plot.get_children():
+				var breeding_egg := child as CarryableEgg
+				if breeding_egg != null:
+					_spawn_breeding_egg.rpc_id(peer_id, owner_id, breeding_egg.scene_file_path,
+						breeding_egg.ground_position, breeding_egg.size_cm, -1)
 		$OverworldGameHandler.send_clock_to(peer_id)
 		_log_joined_server.rpc_id(peer_id, is_dedicated_server())
 		return
@@ -271,6 +296,7 @@ func _spawn_player(
 	add_child(player)
 	if player.is_multiplayer_authority():
 		player.egg_interaction_requested.connect(_on_egg_interaction_requested)
+		player.breeding_placement_requested.connect(_on_breeding_placement_requested)
 		$ConnectionStatus.hide()
 	_refresh_player_visibility()
 	_print_active_players()
@@ -356,6 +382,10 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		if egg.carrier_id == peer_id:
 			_publish_egg_state(egg_id, 0, egg.ground_position)
 	print("[Multiplayer] Verlassen: %s (Peer-ID %d)" % [JSON.stringify(players[peer_id].display_name), peer_id])
+	if _player_plots.has(peer_id):
+		_remove_player_plot(peer_id)
+		for guest_id in guest_spawns:
+			_remove_player_plot.rpc_id(guest_id, peer_id)
 	_remove_player(peer_id)
 	for guest_id in guest_spawns:
 		_remove_player.rpc_id(guest_id, peer_id)
@@ -389,7 +419,7 @@ func _print_active_players() -> void:
 
 func _on_egg_interaction_requested() -> void:
 	if not online or multiplayer.is_server():
-		_handle_egg_interaction(HOST_ID)
+		_handle_interaction(HOST_ID)
 	else:
 		_request_egg_interaction.rpc_id(HOST_ID)
 
@@ -397,7 +427,61 @@ func _on_egg_interaction_requested() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _request_egg_interaction() -> void:
 	if multiplayer.is_server():
-		_handle_egg_interaction(multiplayer.get_remote_sender_id())
+		_handle_interaction(multiplayer.get_remote_sender_id())
+
+
+func _handle_interaction(peer_id: int) -> void:
+	if not _try_claim_plot(peer_id):
+		_handle_egg_interaction(peer_id)
+
+
+func _try_claim_plot(peer_id: int) -> bool:
+	var player := players.get(peer_id) as PlayerController
+	if player == null or _player_plots.has(peer_id) or (not online and not PlayerProfile.offline_plot_path.is_empty()):
+		return false
+
+	var closest: PlotPlacer
+	var best_distance := INF
+	var player_position := player.global_position
+	if not player.is_multiplayer_authority():
+		player_position = to_global(player.remote_position)
+
+	for node in get_tree().get_nodes_in_group("plot_placers"):
+		var placer := node as PlotPlacer
+		if placer == null or not is_ancestor_of(placer) or not placer.can_place_at(player_position):
+			continue
+		var distance := player_position.distance_squared_to(placer.global_position)
+		if distance < best_distance:
+			closest = placer
+			best_distance = distance
+
+	if closest == null:
+		return false
+
+	var plot_path := get_path_to(closest)
+	_place_player_plot(peer_id, plot_path)
+	if not _player_plots.has(peer_id):
+		return false
+	if not online:
+		PlayerProfile.offline_plot_path = plot_path
+	for guest_id in guest_spawns:
+		_place_player_plot.rpc_id(guest_id, peer_id, plot_path)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable")
+func _place_player_plot(owner_id: int, plot_path: NodePath) -> void:
+	var placer := get_node_or_null(plot_path) as PlotPlacer
+	if not _player_plots.has(owner_id) and placer != null and placer.place_plot():
+		_player_plots[owner_id] = placer
+
+
+@rpc("authority", "call_remote", "reliable")
+func _remove_player_plot(owner_id: int) -> void:
+	var placer := _player_plots.get(owner_id) as PlotPlacer
+	if placer != null:
+		placer.clear_plot()
+		_player_plots.erase(owner_id)
 
 
 func _handle_egg_interaction(peer_id: int) -> void:
@@ -500,6 +584,7 @@ func _make_egg_item(
 ) -> StoredEggItem:
 	var item := StoredEggItem.new()
 	item.egg = egg.egg_base_data
+	item.source_scene_path = egg.scene_file_path
 	item.size_cm = size_cm
 	item.weight_kg = weight_kg
 	item.breeding_duration_sec = breeding_duration_sec
@@ -508,3 +593,106 @@ func _make_egg_item(
 			egg.spawn_modification_indices, GameSettings.spawn_modifications
 		)
 	return item
+
+
+func _on_breeding_placement_requested(item_index: int, revision: int, ground_position: Vector3) -> void:
+	if not online or multiplayer.is_server():
+		_place_selected_egg(HOST_ID, item_index, revision, ground_position)
+	else:
+		_request_breeding_placement.rpc_id(HOST_ID, item_index, revision, ground_position)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_breeding_placement(item_index: int, revision: int, ground_position: Vector3) -> void:
+	if multiplayer.is_server():
+		_place_selected_egg(multiplayer.get_remote_sender_id(), item_index, revision, ground_position)
+
+
+func _place_selected_egg(owner_id: int, item_index: int, revision: int, ground_position: Vector3) -> void:
+	var player := players.get(owner_id) as PlayerController
+	var placer := _player_plots.get(owner_id) as PlotPlacer
+	if player == null or placer == null or not ground_position.is_finite():
+		return
+
+	var items := player.inventory.get_items()
+	if revision != player.inventory.item_revision or item_index < 0 or item_index >= items.size():
+		return
+
+	var item := items[item_index] as StoredEggItem
+	if item == null or item.egg == null:
+		return
+
+	var area_shape := placer.placed_plot.get_node_or_null("BreedingPlacement/CollisionShape3D") as CollisionShape3D
+	if area_shape == null:
+		return
+
+	var box := area_shape.shape as BoxShape3D
+	var bounds := AABB(-box.size * 0.5, box.size)
+	var player_position := player.global_position
+	if not player.is_multiplayer_authority():
+		player_position = to_global(player.remote_position)
+	if not bounds.has_point(area_shape.to_local(player_position)) or not bounds.has_point(area_shape.to_local(ground_position)):
+		return
+
+	var ray := PhysicsRayQueryParameters3D.create(ground_position + Vector3.UP * 0.35,
+		ground_position + Vector3.DOWN * 0.35)
+	ray.exclude = [player.get_rid()]
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if floor_hit.is_empty() or floor_hit["normal"].y < 0.7:
+		return
+
+	var position_on_floor: Vector3 = floor_hit["position"]
+	if not bounds.has_point(area_shape.to_local(position_on_floor)):
+		return
+	for child in placer.placed_plot.get_children():
+		var other_egg := child as CarryableEgg
+		if other_egg != null and other_egg.ground_position.distance_to(position_on_floor) < 0.75:
+			return
+
+	var scene_path := item.egg.placement_scene_path if item.source_scene_path.is_empty() else item.source_scene_path
+	if scene_path.is_empty():
+		return
+	var size_cm := item.size_cm if item.size_cm > 0 else item.egg.baseSizeInCm
+	var egg := _spawn_breeding_egg(owner_id, scene_path, position_on_floor, size_cm, -1)
+	if egg == null:
+		return
+
+	egg.set_meta("inventory_item", item)
+	player.inventory.remove_item(item)
+	if not online:
+		PlayerProfile.offline_breeding_eggs.append({
+			"scene_path": scene_path, "position": position_on_floor, "size_cm": size_cm, "item": item
+		})
+	for guest_id in guest_spawns:
+		_spawn_breeding_egg.rpc_id(guest_id, owner_id, scene_path, position_on_floor, size_cm, item_index)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _spawn_breeding_egg(
+	owner_id: int, scene_path: String, ground_position: Vector3, size_cm: int, inventory_index: int
+) -> CarryableEgg:
+	var placer := _player_plots.get(owner_id) as PlotPlacer
+	var scene := load(scene_path) as PackedScene
+	if placer == null or scene == null:
+		return null
+
+	var instance := scene.instantiate()
+	var egg := instance as CarryableEgg
+	if egg == null:
+		instance.free()
+		return null
+
+	egg.top_level = true
+	egg.monitorable = false
+	placer.placed_plot.add_child(egg, true)
+	egg.remove_from_group("eggs")
+	egg.apply_spawn_size(size_cm)
+	egg.global_position = ground_position + Vector3.UP * egg.floor_offset
+	egg.ground_position = ground_position
+
+	var player := players.get(owner_id) as PlayerController
+	if inventory_index >= 0 and player != null and player.is_multiplayer_authority():
+		var items := player.inventory.get_items()
+		if inventory_index < items.size():
+			player.inventory.remove_item(items[inventory_index])
+	return egg

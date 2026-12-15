@@ -21,10 +21,10 @@ visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -288.0
+offset_left = -304.0
 offset_top = 64.0
 offset_right = -16.0
-offset_bottom = 320.0
+offset_bottom = 361.0
 
 [node name="Margin" type="MarginContainer" parent="InventoryPanel"]
 layout_mode = 2
@@ -48,6 +48,37 @@ text = "Inventar"
 layout_mode = 2
 text = "Schließen"
 focus_mode = 0
+
+[node name="Balance" type="Label" parent="InventoryPanel/Margin/Content"]
+layout_mode = 2
+text = "Münzen: 0.00"
+
+[node name="Tabs" type="HBoxContainer" parent="InventoryPanel/Margin/Content"]
+layout_mode = 2
+
+[node name="ItemsTab" type="Button" parent="InventoryPanel/Margin/Content/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Gegenstände"
+focus_mode = 0
+
+[node name="CreaturesTab" type="Button" parent="InventoryPanel/Margin/Content/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Creatures"
+focus_mode = 0
+
+[node name="ProfileTab" type="Button" parent="InventoryPanel/Margin/Content/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Profil"
+focus_mode = 0
+
+[node name="Profile" type="Label" parent="InventoryPanel/Margin/Content"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
 
 [node name="EmptyLabel" type="Label" parent="InventoryPanel/Margin/Content"]
 layout_mode = 2

@@ -34,6 +34,8 @@ func _on_save_name_button_pressed() -> void:
 
 
 func _on_start_game_button_pressed() -> void:
+	PlayerProfile.offline_plot_path = NodePath()
+	PlayerProfile.offline_breeding_eggs.clear()
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
 

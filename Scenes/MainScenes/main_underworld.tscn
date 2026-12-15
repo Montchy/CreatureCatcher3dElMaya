@@ -4,6 +4,7 @@
 [ext_resource type="Environment" uid="uid://dwqowlpsjrh7r" path="res://Scenes/world_sky_environment.tres" id="2_jjvhh"]
 [ext_resource type="Script" uid="uid://dhayngagsfxxc" path="res://Scenes/day_night_sky.gd" id="4_sky_cycle"]
 [ext_resource type="Script" uid="uid://bm2hdlo0hd42w" path="res://Scenes/overworld_game_handler.gd" id="5_overworld_handler"]
+[ext_resource type="PackedScene" path="res://Scenes/Objects/Housing/Plot/PlotPlacer.tscn" id="6_placer"]
 [ext_resource type="PackedScene" uid="uid://cc5sgaluh5k2m" path="res://Scenes/Objects/ChangeScene.tscn" id="99_scene_portal"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uff33"]
@@ -62,3 +63,14 @@ text = "Verbinde mit dem Server … (Esc zum Abbrechen)"
 [node name="ChangeSceneToOverworld" parent="." unique_id=1313200130 instance=ExtResource("99_scene_portal")]
 transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 0, 0.95, -3.1)
 target_scene_path = "res://Scenes/MainScenes/main_overworld.tscn"
+
+[node name="PlotPlacers" type="Node3D" parent="." unique_id=1393159307]
+
+[node name="PlotPlacer1" parent="PlotPlacers" unique_id=458458992 instance=ExtResource("6_placer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.400002, -0.58, 5)
+
+[node name="PlotPlacer2" parent="PlotPlacers" unique_id=971365422 instance=ExtResource("6_placer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, 16.5)
+
+[node name="PlotPlacer3" parent="PlotPlacers" unique_id=289767953 instance=ExtResource("6_placer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.400002, -0.58, 8.7)

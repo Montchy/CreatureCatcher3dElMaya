@@ -4,6 +4,7 @@ class_name EggInventoryItem
 const EggData := preload("res://Data/Resources/Classes/Eggs.gd")
 
 @export var egg: EggData
+@export_storage var source_scene_path := ""
 @export var size_cm := 0
 @export var weight_kg := 0.0
 @export var breeding_duration_sec := 0

@@ -26,13 +26,19 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 
 	_changing_scene = true
-	_change_scene.call_deferred(player.inventory.get_items())
+	_change_scene.call_deferred({
+		"items": player.inventory.get_items(),
+		"creatures": player.inventory.get_creatures(),
+		"money": player.money,
+		"stats": player.player_stats,
+		"speed": player.speed,
+	})
 
 
-func _change_scene(items: Array) -> void:
-	PlayerProfile.pending_inventory = items
+func _change_scene(state: Dictionary) -> void:
+	PlayerProfile.pending_player_state = state
 	var result := get_tree().change_scene_to_file(target_scene_path)
 	if result != OK:
-		PlayerProfile.pending_inventory = null
+		PlayerProfile.pending_player_state = {}
 		_changing_scene = false
 		push_error("Szenenwechsel nach %s fehlgeschlagen: %s" % [target_scene_path, error_string(result)])

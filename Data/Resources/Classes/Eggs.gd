@@ -7,6 +7,7 @@ const Modification := preload("res://Data/Resources/Classes/EggModification.gd")
 @export var name : String
 @export var index : int
 @export var baseBreedingDurationInSec : int
+@export_file("*.tscn") var placement_scene_path := ""
 
 @export_group("Size")
 @export var baseSizeInCm : int

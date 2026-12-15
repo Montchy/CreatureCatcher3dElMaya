@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenes/Objects/Housing/Plot/plot_placer.gd" id="1_placer"]
+[ext_resource type="PackedScene" path="res://Scenes/Objects/Housing/Plot/PlotSpawn.tscn" id="2_plot"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_footprint"]
+albedo_color = Color(0.91, 0.69, 0.27, 1)
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_footprint"]
+material = SubResource("StandardMaterial3D_footprint")
+top_radius = 1.15
+bottom_radius = 1.15
+height = 0.035
+
+[node name="PlotPlacer" type="Marker3D" groups=["plot_placers"]]
+script = ExtResource("1_placer")
+plot_scene = ExtResource("2_plot")
+
+[node name="Footprint" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.025, 0)
+mesh = SubResource("CylinderMesh_footprint")

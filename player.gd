@@ -1,12 +1,24 @@
 extends CharacterBody3D
 
 signal egg_interaction_requested
+signal breeding_placement_requested(item_index: int, revision: int, ground_position: Vector3)
+
+const EggItem := preload("res://Data/Resources/Classes/InventoryLogic/InventoryItems/EggInventoryItem.gd")
+
+const Stats := preload("res://Data/Resources/Classes/PlayerStats.gd")
+
+@export var player_stats: Stats = Stats.new()
 
 @export var speed := 5.0
 @export var jump_speed := 5.0
 @export var mouse_sensitivity := 0.003
 
 var display_name := ""
+@export var money := 0.0:
+	set(value):
+		money = value
+		if is_instance_valid(inventory):
+			inventory.set_money(money)
 var remote_position := Vector3.ZERO
 var remote_yaw := 0.0
 var world_path := ""
@@ -23,10 +35,17 @@ var world_revision := 0
 func _ready() -> void:
 	remote_position = position
 	var is_local := is_multiplayer_authority()
+	player_stats = player_stats.duplicate() as Stats if player_stats != null else Stats.new()
 	inventory.set_active(is_local)
-	if is_local and PlayerProfile.pending_inventory != null:
-		inventory.restore_items(PlayerProfile.pending_inventory)
-		PlayerProfile.pending_inventory = null
+	if is_local and not PlayerProfile.pending_player_state.is_empty():
+		var state := PlayerProfile.pending_player_state
+		player_stats = state.get("stats", player_stats)
+		speed = state.get("speed", speed)
+		inventory.restore_items(state["items"])
+		inventory.restore_creatures(state["creatures"])
+		money = state["money"]
+		PlayerProfile.pending_player_state = {}
+	inventory.set_money(money)
 	set_process_unhandled_input(is_local)
 	spring_arm.set_physics_process(is_local)
 	if not display_name.is_empty():
@@ -37,6 +56,15 @@ func _ready() -> void:
 		return
 	$CameraPivot/SpringArm3D/Camera3D.make_current()
 	spring_arm.add_excluded_object(get_rid())
+	inventory.profile_requested.connect(_show_profile)
+
+
+func _show_profile() -> void:
+	var player_tag: String = $Label3D.text
+	var online_tag := "Offline"
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		online_tag = "#%d" % multiplayer.get_unique_id()
+	inventory.show_player_profile(player_tag, online_tag, speed, player_stats)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -54,6 +82,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		)
 	if event.is_action_pressed("interact_e"):
 		egg_interaction_requested.emit()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_request_breeding_placement(event.position)
+
+
+func _request_breeding_placement(screen_position: Vector2) -> void:
+	var item_index := inventory.get_selected_item_index()
+	if item_index < 0 or not inventory.get_items()[item_index] is EggItem:
+		return
+
+	var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+	var origin := camera.project_ray_origin(screen_position)
+	var direction := camera.project_ray_normal(screen_position)
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin + direction * 40.0)
+	ray.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		breeding_placement_requested.emit(item_index, inventory.item_revision, hit["position"])
 
 
 func _notification(what: int) -> void:
