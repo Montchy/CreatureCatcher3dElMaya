@@ -1,0 +1,6 @@
+services:
+  server:
+    environment:
+      PLAYTEST_SETTINGS_PATH: /live-settings/GameManager.tres
+    volumes:
+      - ./Data/Resources:/live-settings:ro

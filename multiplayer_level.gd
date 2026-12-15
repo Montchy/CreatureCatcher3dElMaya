@@ -31,6 +31,7 @@ var _world_spawns: Dictionary[String, Vector3] = {}
 var _portals: Array[ScenePortal] = []
 var _portal_locked: Dictionary[int, bool] = {}
 var _player_plots: Dictionary[int, PlotPlacer] = {}
+var _next_breeding_egg_id := 0
 
 @onready var save_zone := get_node_or_null("SaveZone") as Area3D
 
@@ -51,7 +52,10 @@ func _ready() -> void:
 		if not PlayerProfile.offline_plot_path.is_empty():
 			_place_player_plot(HOST_ID, PlayerProfile.offline_plot_path)
 			for saved in PlayerProfile.offline_breeding_eggs:
-				var egg := _spawn_breeding_egg(HOST_ID, saved["scene_path"], saved["position"], saved["size_cm"], -1)
+				var egg_id: int = saved["egg_id"]
+				_next_breeding_egg_id = maxi(_next_breeding_egg_id, egg_id)
+				var egg := _spawn_breeding_egg(HOST_ID, egg_id, saved["scene_path"], saved["position"],
+					saved["size_cm"], saved["ready_at"], -1)
 				if egg != null:
 					egg.set_meta("inventory_item", saved["item"])
 		return
@@ -258,15 +262,16 @@ func _register_guest(display_name: String) -> void:
 		print("[Multiplayer] Beigetreten: %s (Peer-ID %d)" % [JSON.stringify(display_name), peer_id])
 		if not _last_egg_spawn_log.is_empty():
 			_print_egg_spawn_log.rpc_id(peer_id, _last_egg_spawn_log)
+		$OverworldGameHandler.send_clock_to(peer_id)
 		for owner_id in _player_plots:
 			var placer := _player_plots[owner_id]
 			_place_player_plot.rpc_id(peer_id, owner_id, get_path_to(placer))
 			for child in placer.placed_plot.get_children():
 				var breeding_egg := child as CarryableEgg
-				if breeding_egg != null:
-					_spawn_breeding_egg.rpc_id(peer_id, owner_id, breeding_egg.scene_file_path,
-						breeding_egg.ground_position, breeding_egg.size_cm, -1)
-		$OverworldGameHandler.send_clock_to(peer_id)
+				if breeding_egg != null and not breeding_egg.is_queued_for_deletion():
+					_spawn_breeding_egg.rpc_id(peer_id, owner_id, breeding_egg.get_meta("breeding_egg_id"),
+						breeding_egg.scene_file_path, breeding_egg.ground_position, breeding_egg.size_cm,
+						breeding_egg.breeding_ready_at, -1)
 		_log_joined_server.rpc_id(peer_id, is_dedicated_server())
 		return
 
@@ -431,6 +436,8 @@ func _request_egg_interaction() -> void:
 
 
 func _handle_interaction(peer_id: int) -> void:
+	if _try_open_breeding_egg(peer_id):
+		return
 	if not _try_claim_plot(peer_id):
 		_handle_egg_interaction(peer_id)
 
@@ -653,7 +660,11 @@ func _place_selected_egg(owner_id: int, item_index: int, revision: int, ground_p
 	if scene_path.is_empty():
 		return
 	var size_cm := item.size_cm if item.size_cm > 0 else item.egg.baseSizeInCm
-	var egg := _spawn_breeding_egg(owner_id, scene_path, position_on_floor, size_cm, -1)
+	var duration := item.breeding_duration_sec if item.size_cm > 0 else item.egg.baseBreedingDurationInSec
+	var ready_at: float = $OverworldGameHandler.get_breeding_timestamp() + maxi(0, duration)
+	_next_breeding_egg_id += 1
+	var egg_id := _next_breeding_egg_id
+	var egg := _spawn_breeding_egg(owner_id, egg_id, scene_path, position_on_floor, size_cm, ready_at, -1)
 	if egg == null:
 		return
 
@@ -661,15 +672,18 @@ func _place_selected_egg(owner_id: int, item_index: int, revision: int, ground_p
 	player.inventory.remove_item(item)
 	if not online:
 		PlayerProfile.offline_breeding_eggs.append({
-			"scene_path": scene_path, "position": position_on_floor, "size_cm": size_cm, "item": item
+			"egg_id": egg_id, "scene_path": scene_path, "position": position_on_floor,
+			"size_cm": size_cm, "ready_at": ready_at, "item": item
 		})
 	for guest_id in guest_spawns:
-		_spawn_breeding_egg.rpc_id(guest_id, owner_id, scene_path, position_on_floor, size_cm, item_index)
+		_spawn_breeding_egg.rpc_id(guest_id, owner_id, egg_id, scene_path,
+			position_on_floor, size_cm, ready_at, item_index)
 
 
 @rpc("authority", "call_remote", "reliable")
 func _spawn_breeding_egg(
-	owner_id: int, scene_path: String, ground_position: Vector3, size_cm: int, inventory_index: int
+	owner_id: int, egg_id: int, scene_path: String, ground_position: Vector3,
+	size_cm: int, ready_at: float, inventory_index: int
 ) -> CarryableEgg:
 	var placer := _player_plots.get(owner_id) as PlotPlacer
 	var scene := load(scene_path) as PackedScene
@@ -682,6 +696,8 @@ func _spawn_breeding_egg(
 		instance.free()
 		return null
 
+	egg.name = "BreedingEgg_%d" % egg_id
+	egg.set_meta("breeding_egg_id", egg_id)
 	egg.top_level = true
 	egg.monitorable = false
 	placer.placed_plot.add_child(egg, true)
@@ -689,6 +705,9 @@ func _spawn_breeding_egg(
 	egg.apply_spawn_size(size_cm)
 	egg.global_position = ground_position + Vector3.UP * egg.floor_offset
 	egg.ground_position = ground_position
+	egg.start_breeding(ready_at,
+		$OverworldGameHandler.get_breeding_timestamp,
+		$OverworldGameHandler.is_night_breeding_boost_active)
 
 	var player := players.get(owner_id) as PlayerController
 	if inventory_index >= 0 and player != null and player.is_multiplayer_authority():
@@ -696,3 +715,52 @@ func _spawn_breeding_egg(
 		if inventory_index < items.size():
 			player.inventory.remove_item(items[inventory_index])
 	return egg
+
+
+func _try_open_breeding_egg(owner_id: int) -> bool:
+	var player := players.get(owner_id) as PlayerController
+	var placer := _player_plots.get(owner_id) as PlotPlacer
+	if player == null or placer == null:
+		return false
+
+	var player_position := player.global_position
+	if not player.is_multiplayer_authority():
+		player_position = to_global(player.remote_position)
+
+	var now: float = $OverworldGameHandler.get_breeding_timestamp()
+	var closest: CarryableEgg
+	var best_distance := 2.2 * 2.2
+	for child in placer.placed_plot.get_children():
+		var egg := child as CarryableEgg
+		if egg == null or egg.is_queued_for_deletion() or now < egg.breeding_ready_at:
+			continue
+
+		var distance := player_position.distance_squared_to(egg.global_position)
+		if distance <= best_distance:
+			closest = egg
+			best_distance = distance
+
+	if closest == null:
+		return false
+
+	var egg_id: int = closest.get_meta("breeding_egg_id")
+	_remove_breeding_egg(owner_id, egg_id)
+	if not online:
+		for index in PlayerProfile.offline_breeding_eggs.size():
+			if PlayerProfile.offline_breeding_eggs[index]["egg_id"] == egg_id:
+				PlayerProfile.offline_breeding_eggs.remove_at(index)
+				break
+	for guest_id in guest_spawns:
+		_remove_breeding_egg.rpc_id(guest_id, owner_id, egg_id)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable")
+func _remove_breeding_egg(owner_id: int, egg_id: int) -> void:
+	var placer := _player_plots.get(owner_id) as PlotPlacer
+	if placer == null:
+		return
+	var egg := placer.placed_plot.get_node_or_null("BreedingEgg_%d" % egg_id) as CarryableEgg
+	if egg != null:
+		egg.hide()
+		egg.queue_free()

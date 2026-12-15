@@ -10,6 +10,7 @@ const Modification := preload("res://Data/Resources/Classes/EggModification.gd")
 @export var income_per_second := 0.0
 @export var modifications: Array[Modification] = []
 @export var creature_scene: PackedScene
+@export var creature_sprite: Texture2D
 
 
 static func from_egg_item(egg_item: EggItem) -> CreatureInventoryItem:

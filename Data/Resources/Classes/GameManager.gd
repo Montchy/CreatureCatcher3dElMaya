@@ -9,6 +9,8 @@ const SpawnTable := preload("res://Data/Resources/Classes/EggSpawning/EggSpawnTa
 @export_group("Weltzeit")
 @export_range(1.0, 3600.0, 1.0, "or_greater", "suffix:s") var day_duration := 150.0
 @export_range(1.0, 3600.0, 1.0, "or_greater", "suffix:s") var night_duration := 150.0
+## Brutgeschwindigkeit bei Nacht. 1.0 deaktiviert den Bonus.
+@export_range(1.0, 10.0, 0.1, "or_greater", "suffix:x") var night_breeding_multiplier := 2.0
 
 @export_group("Eier")
 @export var egg_types: Array[EggData] = []

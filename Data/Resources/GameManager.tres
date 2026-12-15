@@ -16,6 +16,8 @@
 
 [resource]
 script = ExtResource("1_manager")
+night_duration = 30.0
+night_breeding_multiplier = 10.0
 egg_types = Array[ExtResource("2_egg_type")]([ExtResource("5_pig_egg")])
 egg_spawn_table = ExtResource("4_spawn_table")
 spawn_modifications = Array[ExtResource("3_modifier")]([ExtResource("6_mod"), ExtResource("7_mod"), ExtResource("8_mod"), ExtResource("9_mod"), ExtResource("10_mod"), ExtResource("11_mod"), ExtResource("12_mod"), ExtResource("13_mod")])

@@ -108,11 +108,3 @@ Hier werden die Automatisierten Tests noch weiter Automatisiert (ich weine gleic
 #### 3.4.6 pg_dump 
 
 Backup von den Datenbanken (und jetzt wenn wer sagt ist useless - wir implantieren es trotzdem und irgendwann sag ich dann “hab ich doch gesagt das wir das brauchen ;)”, nein ohne Spaß wichtig
-
-
-
-
-
-
-
-
