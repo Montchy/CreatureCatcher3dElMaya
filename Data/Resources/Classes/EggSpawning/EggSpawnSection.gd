@@ -8,7 +8,7 @@ const Entry := preload("res://Data/Resources/Classes/EggSpawning/EggSpawnEntry.g
 @export var entries: Array[Entry] = []
 
 
-func roll_egg_scene() -> PackedScene:
+func roll_egg_scene() -> PackedScene: 
 	var total_weight := 0.0
 	for entry in entries:
 		if entry != null and entry.egg_scene != null and entry.weight > 0.0:
@@ -26,3 +26,5 @@ func roll_egg_scene() -> PackedScene:
 		if remaining < 0.0:
 			return last_scene
 	return last_scene
+	
+	

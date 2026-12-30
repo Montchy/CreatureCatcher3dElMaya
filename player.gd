@@ -1,8 +1,10 @@
 extends CharacterBody3D
 
+signal hand_selection_changed(index: int, revision: int)
 signal egg_interaction_requested
 signal breeding_placement_requested(item_index: int, revision: int, ground_position: Vector3)
 
+const CarryableEgg := preload("res://carryable_egg.gd")
 const EggItem := preload("res://Data/Resources/Classes/InventoryLogic/InventoryItems/EggInventoryItem.gd")
 
 const Stats := preload("res://Data/Resources/Classes/PlayerStats.gd")
@@ -27,6 +29,12 @@ var world_revision := 0
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var player_mesh: MeshInstance3D = $MeshInstance3D
+@onready var hand_point: Marker3D = $HoldInHandHotbar
+@onready var _hand_rest := hand_point.transform
+var _hand_model: Node3D
+var held_scene_path := ""
+var held_size_cm := 0
+
 @onready var carry_point: Marker3D = $CarryPoint
 @onready var pickup_range: Area3D = $PickupRange
 @onready var inventory: Inventory = $Inventory
@@ -57,6 +65,59 @@ func _ready() -> void:
 	$CameraPivot/SpringArm3D/Camera3D.make_current()
 	spring_arm.add_excluded_object(get_rid())
 	inventory.profile_requested.connect(_show_profile)
+	inventory.get_node("HotBar").held_item_changed.connect(_on_hand_selection)
+
+
+func _on_hand_selection(item: InventoryItem) -> void:
+	var index := inventory.get_selected_item_index() if item is EggItem else -1
+	show_hand_item(item as EggItem)
+	hand_selection_changed.emit(index, inventory.item_revision)
+
+
+func show_hand_item(item: EggItem) -> void:
+	var path := item.source_scene_path if item else ""
+	if path.is_empty() and item and item.egg:
+		path = item.egg.placement_scene_path
+	set_hand_model(path, item.size_cm if item else 0)
+
+
+func set_hand_model(path: String, size_cm: int) -> void:
+	if path == held_scene_path and size_cm == held_size_cm:
+		return
+	if is_instance_valid(_hand_model):
+		_hand_model.free()
+	held_scene_path = path
+	held_size_cm = size_cm
+	if path.is_empty():
+		return
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return
+	# Copy only the visual meshes. The pickup area stays out of the scene tree.
+	var egg := scene.instantiate() as CarryableEgg
+	if egg == null:
+		return
+	if egg.egg_base_data and size_cm > 0:
+		egg.scale *= egg.egg_base_data.get_size_multiplier(size_cm)
+	_hand_model = Node3D.new()
+	_hand_model.name = "HeldEgg"
+	hand_point.add_child(_hand_model)
+	_hand_model.basis = egg.basis
+	for source in egg.find_children("*", "MeshInstance3D", true, false):
+		var mesh := source as MeshInstance3D
+		var copy := MeshInstance3D.new()
+		copy.mesh = mesh.mesh
+		copy.material_override = mesh.material_override
+		for surface in mesh.get_surface_override_material_count():
+			copy.set_surface_override_material(surface, mesh.get_surface_override_material(surface))
+		copy.transform = mesh.transform
+		var ancestor := mesh.get_parent()
+		while ancestor != egg:
+			if ancestor is Node3D:
+				copy.transform = ancestor.transform * copy.transform
+			ancestor = ancestor.get_parent()
+		_hand_model.add_child(copy)
+	egg.free()
 
 
 func _show_profile() -> void:
@@ -138,6 +199,7 @@ func _rotate_toward_movement(direction: Vector3, delta: float) -> void:
 func _turn_toward_yaw(target_yaw: float, weight: float) -> void:
 	player_mesh.global_rotation.y = lerp_angle(player_mesh.global_rotation.y, target_yaw, weight)
 	carry_point.rotation.y = player_mesh.rotation.y
+	hand_point.transform = _hand_rest.rotated(Vector3.UP, player_mesh.rotation.y)
 	
 func get_faceing_way_rotation() -> float:
 	return player_mesh.global_rotation.y

@@ -2,6 +2,8 @@ extends CanvasLayer
 class_name Inventory
 
 signal profile_requested
+signal items_changed
+signal selection_changed
 
 const Stats := preload("res://Data/Resources/Classes/PlayerStats.gd")
 const ItemData := preload("res://Data/Resources/Classes/InventoryLogic/InventoryItems/InventoryItem.gd")
@@ -47,11 +49,15 @@ func set_active(active: bool) -> void:
 	if not active:
 		panel.hide()
 
+func deselect_item() -> void:
+	_selected_item = null
+	_refresh_list()
 
 func add_item(item: ItemData) -> void:
 	if item == null:
 		return
 	_items.append(item)
+	items_changed.emit()
 	item_revision += 1
 	_refresh_list()
 
@@ -62,6 +68,7 @@ func remove_item(item: ItemData) -> bool:
 		return false
 	_items.remove_at(index)
 	item_revision += 1
+	items_changed.emit()
 	if _selected_item == item:
 		_selected_item = null
 	_refresh_list()
@@ -70,6 +77,7 @@ func remove_item(item: ItemData) -> bool:
 
 func restore_items(items: Array) -> void:
 	_items.assign(items)
+	items_changed.emit()
 	_selected_item = null
 	item_revision += 1
 	_refresh_list()
@@ -78,6 +86,21 @@ func restore_items(items: Array) -> void:
 func _on_inventory_item_selected(index: int) -> void:
 	if _selected_tab == Tab.ITEMS:
 		_selected_item = _items[index]
+		selection_changed.emit()
+
+
+func select_item(item: ItemData) -> void:
+	if not _items.has(item):
+		return
+	_selected_item = item
+	_select_tab(Tab.ITEMS)
+
+
+func get_drag_item(position: Vector2) -> ItemData:
+	if _selected_tab != Tab.ITEMS:
+		return null
+	var index := item_list.get_item_at_position(position, true)
+	return _items[index] if index >= 0 else null
 
 
 func get_selected_item_index() -> int:
@@ -143,6 +166,7 @@ func _toggle_panel() -> void:
 
 
 func _refresh_list() -> void:
+	selection_changed.emit()
 	item_list.clear()
 	profile_label.visible = _selected_tab == Tab.PROFILE
 	if profile_label.visible:

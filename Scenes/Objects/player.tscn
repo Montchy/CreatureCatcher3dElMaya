@@ -11,6 +11,8 @@ albedo_color = Color(1, 0, 1, 1)
 [sub_resource type="SphereMesh" id="SphereMesh_xf4jf"]
 material = SubResource("StandardMaterial3D_4qkr3")
 
+[sub_resource type="SphereMesh" id="SphereMesh_fl36j"]
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ig7tw"]
 radius = 0.2
 height = 0.63
@@ -27,6 +29,10 @@ mesh = SubResource("CylinderMesh_player")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="MeshInstance3D" unique_id=1297661767]
 transform = Transform3D(0.8999997, 0, 0, 0, 0.44999984, 0, 0, 0, 0.24999994, 0, 0.6666664, -0.3333333)
 mesh = SubResource("SphereMesh_xf4jf")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="MeshInstance3D" unique_id=1241528164]
+transform = Transform3D(0.29999992, 0, 0, 0, 0.29999992, 0, 0, 0, 0.29999992, -0.66666645, 0, -0.3333333)
+mesh = SubResource("SphereMesh_fl36j")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1126818196]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.505, 0)
@@ -48,6 +54,9 @@ text = "Playername"
 
 [node name="CarryPoint" type="Marker3D" parent="." unique_id=1816424510]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19999999, 0)
+
+[node name="HoldInHandHotbar" type="Marker3D" parent="." unique_id=1453698805]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.20000002, -0.49999997, -0.3)
 
 [node name="PickupRange" type="Area3D" parent="." unique_id=1454687473]
 collision_layer = 0

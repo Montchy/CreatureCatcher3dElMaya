@@ -247,6 +247,8 @@ func _register_guest(display_name: String) -> void:
 			var existing_player := players[existing_id]
 			_spawn_player.rpc_id(peer_id, existing_id, existing_player.display_name,
 				existing_player.position, existing_player.world_path, existing_player.world_revision)
+			if not existing_player.held_scene_path.is_empty():
+				_sync_hand.rpc_id(peer_id, existing_id, existing_player.held_scene_path, existing_player.held_size_cm)
 		_spawn_player(peer_id, display_name, spawn_position)
 		for guest_id in guest_spawns:
 			_spawn_player.rpc_id(guest_id, peer_id, display_name, spawn_position, scene_file_path, 0)
@@ -300,11 +302,49 @@ func _spawn_player(
 	players[peer_id] = player
 	add_child(player)
 	if player.is_multiplayer_authority():
+		player.hand_selection_changed.connect(_on_hand_selection_changed)
 		player.egg_interaction_requested.connect(_on_egg_interaction_requested)
 		player.breeding_placement_requested.connect(_on_breeding_placement_requested)
 		$ConnectionStatus.hide()
 	_refresh_player_visibility()
 	_print_active_players()
+
+
+func _on_hand_selection_changed(index: int, revision: int) -> void:
+	if not online:
+		return
+	if multiplayer.is_server():
+		_broadcast_hand(HOST_ID)
+	else:
+		_request_hand.rpc_id(HOST_ID, index, revision)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_hand(index: int, revision: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	var player := players.get(peer_id) as PlayerController
+	if player == null or player.inventory.item_revision != revision:
+		return
+	var items := player.inventory.get_items()
+	var item := items[index] as StoredEggItem if index >= 0 and index < items.size() else null
+	player.show_hand_item(item)
+	_broadcast_hand(peer_id)
+
+
+func _broadcast_hand(peer_id: int) -> void:
+	var player := players[peer_id]
+	for guest_id in guest_spawns:
+		if guest_id != peer_id:
+			_sync_hand.rpc_id(guest_id, peer_id, player.held_scene_path, player.held_size_cm)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _sync_hand(peer_id: int, path: String, size_cm: int) -> void:
+	var player := players.get(peer_id) as PlayerController
+	if player != null and not player.is_multiplayer_authority():
+		player.set_hand_model(path, size_cm)
 
 
 func _physics_process(delta: float) -> void:
@@ -670,6 +710,9 @@ func _place_selected_egg(owner_id: int, item_index: int, revision: int, ground_p
 
 	egg.set_meta("inventory_item", item)
 	player.inventory.remove_item(item)
+	if online and not player.is_multiplayer_authority() and not player.held_scene_path.is_empty():
+		player.show_hand_item(null)
+		_broadcast_hand(owner_id)
 	if not online:
 		PlayerProfile.offline_breeding_eggs.append({
 			"egg_id": egg_id, "scene_path": scene_path, "position": position_on_floor,
